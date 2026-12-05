@@ -1,0 +1,170 @@
+# Vesper Anchorage
+
+A living deep-space station, built in **Godot 4.7**. Thirty people live and work
+aboard. They sleep, eat, drink, fall out, fall in love, borrow money, keep secrets
+and occasionally steal from each other. Ships come and go. You are a visitor: you
+walk the station in first person, watch, listen and read, and work out what is
+going on.
+
+There is no player character in the simulation. Nothing you do changes it yet.
+
+![The Long Walk](renders/long_walk.png)
+
+*Greybox. Every surface is a plain box lit the way the final art will be lit; the
+boxes are where the Meshy models go.*
+
+## Run it
+
+Open the folder in Godot 4.7 and press **F5**, or:
+
+```bash
+godot --path .
+```
+
+| Key | Action |
+|---|---|
+| `W` `A` `S` `D` | Walk |
+| `Shift` | Run |
+| Mouse | Look |
+| `E` | Read whatever you are looking at: a person, a name plate, an object, a clue |
+| `Tab` | Journal: what happened while you were away, stories, casebook, ships |
+| `Esc` | Close a panel, or free the mouse |
+
+Start a fresh station with `-- --seed 7` (any number) or `-- --new`. Add `-- --low`
+to see the look the browser build gets.
+
+## How time works
+
+The station is saved when you leave. Each time you come back it has moved on by
+exactly one station day, however long you were really away, and the journal opens
+with what happened in between. While you are aboard, an hour passes every 24
+seconds. Both numbers are constants: `VISIT_ADVANCE_DAYS` in `sim/sim_world.gd`
+and `SECONDS_PER_TICK` in `game/main.gd`.
+
+## What is simulated
+
+- **People.** Each has five needs, five temperament traits, a job and shift, a
+  home, money, a goal, a secret, and a directed relationship with everyone they
+  have met (affection, trust, familiarity, attraction). They choose what to do
+  by scoring every option against how they feel.
+- **Background residents and ship visitors.** They keep the same clock and fill
+  the rooms, but carry no secrets. Visitors bring news from outside.
+- **Talk.** Conversations build or sour relationships. People gossip, confide,
+  flirt, get turned down, lend money, and betray confidences. A secret five
+  people know is no longer a secret.
+- **Storylets.** Authored story fragments in `data/storylets.json` fire when the
+  simulation happens to set them up: a loan, a brawl, a gift, a break-up.
+- **Mysteries.** Built truth-first. The simulation picks a culprit and motive,
+  stages the act at a real time and place, and leaves evidence where it falls:
+  a mark at the scene, whoever was awake nearby, the thing itself under a bunk.
+  The Security Chief works the case. So can you: clues sit in the rooms as small
+  amber markers, and what you overhear goes in your casebook.
+- **Homes.** People furnish their own lives. Unpaid notices pile up for someone
+  in debt; a gift from an ex gets turned to the wall; a unit is stripped when its
+  tenant leaves the station, with one thing left behind.
+- **Ships.** Six factions, each with a design language. Every ship gets a hull
+  spec (type, length, engines, pods, modules, colours, wear) and a cargo that
+  restocks the shops. Residents sometimes leave on one, and newcomers arrive.
+- **The sifter.** Reads back over the event log and names the stories in it:
+  feuds, betrayals, unrequited hopes, debt spirals.
+
+![Arrivals Concourse](renders/concourse.png)
+
+## Run it without graphics
+
+The simulation has no dependency on the scene tree, so it runs headless. Import
+once so Godot knows the class names:
+
+```bash
+godot --headless --path . --import
+```
+
+Print ten days of station life:
+
+```bash
+godot --headless --path . --script res://tools/run_sim.gd -- --days 10 --seed 1
+```
+
+Follow one person (bio, secret, relationships, diary, quarters):
+
+```bash
+godot --headless --path . --script res://tools/run_sim.gd -- --days 10 --seed 1 --who Zofia
+```
+
+Print the cast and stop:
+
+```bash
+godot --headless --path . --script res://tools/run_sim.gd -- --seed 1 --cast
+```
+
+Run the tests (determinism, exact save and load, thirty days of invariants, the
+visit model, storylet syntax):
+
+```bash
+godot --headless --path . --script res://tests/run_tests.gd
+```
+
+## Layout
+
+| Path | What it is |
+|---|---|
+| `sim/` | The simulation. Plain classes, no nodes. Seeded and deterministic. |
+| `sim/systems/` | One file per system: needs, actions, social, economy, ships, homes, storylets, mystery, sifter |
+| `data/station.json` | Places, opening hours, stock, and the forty jobs |
+| `data/people.json` | Species, names, goals, secrets, possessions, rumours |
+| `data/ships.json` | Factions, ship classes, name parts, cargo |
+| `data/storylets.json` | Story fragments: who, when, what changes, what to say |
+| `data/text.json` | Lines for the log, diaries and room descriptions |
+| `data/layout.json` | The floor plan, in metres |
+| `narration/` | Turns events into words. Offline templates, plus an optional online rewriter |
+| `game/` | The 3D layer: station geometry, avatars, first-person visitor, HUD, ship hulls |
+| `tools/run_sim.gd` | Headless runner |
+| `tests/run_tests.gd` | Headless tests |
+
+The rule that holds it together: **the simulation decides what is true, and
+everything else only shows it.** `game/` reads simulation state and never writes
+it, apart from recording what the visitor has discovered.
+
+## Two looks
+
+`game/quality.gd` builds the environment for one of two tiers.
+
+- **High** (desktop, Forward+): volumetric fog, screen-space reflections on the
+  floors, ambient occlusion, a light every nine metres.
+- **Low** (browser, Compatibility renderer): the same neon and bloom with depth
+  fog, fewer lights, and no reflections.
+
+`project.godot` already selects the Compatibility renderer for web exports. A web
+export has not been built or tested yet.
+
+## Online narration
+
+Off by default; the game is complete without it. When on, a language model
+rewrites the headline lines with more voice. It is given only facts the
+simulation has already decided and told to add none, and every call falls back to
+the offline line on failure. To enable it on desktop, create `narration.cfg` in
+the game's user data folder:
+
+```ini
+[online]
+enabled=true
+```
+
+and set `ANTHROPIC_API_KEY` in the environment. Requests go to the Claude
+Messages API (`claude-opus-5-5`, low effort, with server-side fallbacks enabled).
+A browser build must not hold a key: set `endpoint` in the same file to a server
+of your own that adds the key and forwards the request.
+
+## Where the art goes
+
+- **Rooms.** `game/station_builder.gd` builds every wall, counter and bunk from
+  `data/layout.json`. Replace the boxes room by room with Meshy kit pieces; the
+  lights, signs and collision stay.
+- **People.** `game/npc_avatar.gd` draws a capsule per person, sized and tinted
+  by species. Swap in rigged models on a shared skeleton per species; the
+  walking and placing code does not change.
+- **Ships.** `game/ship_builder.gd` assembles a hull from each ship's spec. The
+  same spec, plus the faction's `style` line in `data/ships.json`, is the brief
+  for a Meshy prompt.
+- **Objects.** Every possession in a home is a simulation item with a `kind` and
+  a `name`. Map kinds to models and they appear where the story put them.

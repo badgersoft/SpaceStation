@@ -1,0 +1,40 @@
+{
+  "note": "Floor plan in metres. rect is [x0, z0, x1, z1]. A room hangs off its parent corridor through a door on the shared edge. Walkways meet at links.",
+  "door_height": 2.7,
+  "spaces": {
+    "long_walk":    {"rect": [-30, -3, 30, 3], "h": 5.5, "walkway": true, "colour": "#ff3ea5"},
+    "slow_burn":    {"rect": [-28, 3, -16, 13], "h": 4.2, "parent": "long_walk", "door": [-22, 3], "door_w": 2.2, "colour": "#ff7a1a"},
+    "nine_bowls":   {"rect": [-15, 3, -6, 11], "h": 3.8, "parent": "long_walk", "door": [-10.5, 3], "door_w": 2.0, "colour": "#ffd23e"},
+    "gallery":      {"rect": [-5, 3, 5, 15], "h": 6.0, "parent": "long_walk", "door": [0, 3], "door_w": 3.0, "window": "n", "colour": "#6fb7ff"},
+    "greenline":    {"rect": [6, 3, 15, 11], "h": 4.0, "parent": "long_walk", "door": [10.5, 3], "door_w": 2.0, "colour": "#4dff9a"},
+    "clinic":       {"rect": [16, 3, 23, 10], "h": 3.6, "parent": "long_walk", "door": [19.5, 3], "colour": "#e8fbff"},
+    "quiet_room":   {"rect": [24, 3, 30, 10], "h": 4.6, "parent": "long_walk", "door": [27, 3], "colour": "#b58cff"},
+    "station_office": {"rect": [-28, -11, -20, -3], "h": 3.6, "parent": "long_walk", "door": [-24, -3], "colour": "#9fb4c9"},
+    "channel_nine": {"rect": [-19, -9, -14, -3], "h": 3.4, "parent": "long_walk", "door": [-16.5, -3], "colour": "#ff3b3b"},
+    "brightwork":   {"rect": [-13, -12, -4, -3], "h": 4.2, "parent": "long_walk", "door": [-8.5, -3], "door_w": 2.0, "colour": "#ffb02e"},
+    "paper_moon":   {"rect": [4, -11, 12, -3], "h": 3.6, "parent": "long_walk", "door": [8, -3], "colour": "#c9a0ff"},
+
+    "passage":      {"rect": [-2, -14, 2, -3], "h": 3.2, "walkway": true, "open": ["n", "s"], "part_of": "undercroft", "colour": "#39ffd0"},
+    "undercroft":   {"rect": [-22, -20, 22, -14], "h": 3.2, "walkway": true, "colour": "#39ffd0"},
+    "null_void":    {"rect": [-20, -31, -7, -20], "h": 3.4, "parent": "undercroft", "door": [-13.5, -20], "door_w": 2.0, "colour": "#b026ff"},
+    "reclamation":  {"rect": [3, -32, 20, -20], "h": 5.0, "parent": "undercroft", "door": [11.5, -20], "door_w": 2.4, "colour": "#7dff3e"},
+
+    "concourse":    {"rect": [-54, -11, -30, 11], "h": 9.0, "walkway": true, "window": "w", "colour": "#3ec8ff"},
+    "customs":      {"rect": [-52, 11, -43, 19], "h": 3.8, "parent": "concourse", "door": [-47.5, 11], "door_w": 2.0, "colour": "#9fd0ff"},
+    "layover":      {"rect": [-42, 11, -32, 19], "h": 3.4, "parent": "concourse", "door": [-37, 11], "colour": "#ffcf8a"},
+    "cargo_bay":    {"rect": [-53, -24, -42, -11], "h": 7.0, "parent": "concourse", "door": [-47.5, -11], "door_w": 3.0, "colour": "#ffae42"},
+    "security":     {"rect": [-41, -19, -32, -11], "h": 3.6, "parent": "concourse", "door": [-36.5, -11], "colour": "#ff4d4d"},
+
+    "spindle_row":  {"rect": [30, -2.5, 114, 2.5], "h": 4.0, "walkway": true, "colour": "#ffb37a"},
+    "dorm_c":       {"rect": [114, -7, 124, 7], "h": 3.6, "parent": "spindle_row", "door": [114, 0], "door_w": 2.0, "colour": "#d8c9a8"}
+  },
+  "links": [
+    {"a": "long_walk", "b": "concourse", "at": [-30, 0], "w": 6.0},
+    {"a": "long_walk", "b": "spindle_row", "at": [30, 0], "w": 5.0},
+    {"a": "long_walk", "b": "passage", "at": [0, -3], "w": 4.0},
+    {"a": "passage", "b": "undercroft", "at": [0, -14], "w": 4.0}
+  ],
+  "homes": {"along": "spindle_row", "start_x": 32, "pitch": 5.0, "width": 4.5, "depth": 6.0, "h": 3.0, "colour": "#ffb37a"},
+  "bays": {"scale": 0.4, "berths": [[-90, 2, 0], [-140, 24, 22], [-195, -18, -30]]},
+  "spawn": [-26, 0]
+}
