@@ -1,0 +1,193 @@
+class_name SimShips
+## Traffic. Ships are the station's weather: they bring stock, strangers and
+## news, and now and then they carry a resident away for good.
+
+const QUEUE_AHEAD := 3
+const MAX_VISITORS := 14
+const TARGET_DEEP_POPULATION := 30
+const FARE := 700
+
+
+static func update(w: SimWorld) -> void:
+	_top_up_queue(w)
+	for ship: SimShip in w.ships.values():
+		match ship.state:
+			"inbound", "holding":
+				if w.tick >= ship.arrive:
+					_try_dock(w, ship)
+			"docked":
+				if w.tick >= ship.depart:
+					_depart(w, ship)
+
+
+static func docked(w: SimWorld) -> Array[SimShip]:
+	var out: Array[SimShip] = []
+	for ship: SimShip in w.ships.values():
+		if ship.state == "docked":
+			out.append(ship)
+	return out
+
+
+static func upcoming(w: SimWorld) -> Array[SimShip]:
+	var out: Array[SimShip] = []
+	for ship: SimShip in w.ships.values():
+		if ship.state == "inbound" or ship.state == "holding":
+			out.append(ship)
+	return out
+
+
+# --- generation -----------------------------------------------------------------
+
+static func _top_up_queue(w: SimWorld) -> void:
+	var pending := upcoming(w)
+	var last: int = int(w.flags.get("last_arrival", w.tick))
+	while pending.size() < QUEUE_AHEAD:
+		last = maxi(last, w.tick) + w.rng.range_i(30, 130)
+		var ship := generate(w, last)
+		w.ships[ship.id] = ship
+		pending.append(ship)
+	w.flags["last_arrival"] = last
+
+
+static func generate(w: SimWorld, arrive_tick: int) -> SimShip:
+	var factions: Array = w.data.ships.factions
+	var weights: Array = factions.map(func(f: Dictionary) -> float: return f.weight)
+	var fac: Dictionary = factions[w.rng.weighted(weights)]
+	var cls: Dictionary = w.rng.pick(fac.classes)
+	var ship := SimShip.new()
+	ship.id = w.next_id("s")
+	ship.faction = fac.id
+	ship.faction_name = fac.name
+	ship.cls = cls.cls
+	ship.name = _unique_name(w, fac)
+	ship.arrive = arrive_tick
+	ship.depart = arrive_tick + w.rng.range_i(int(cls.dock_hours[0]), int(cls.dock_hours[1])) * SimTime.TICKS_PER_HOUR
+	for good in cls.cargo:
+		ship.cargo[good] = w.rng.range_i(int(cls.cargo[good][0]), int(cls.cargo[good][1]))
+	ship.spec = _spec(w, fac, cls)
+	ship.spec["visitors"] = w.rng.range_i(int(cls.visitors[0]), int(cls.visitors[1]))
+	return ship
+
+
+static func _unique_name(w: SimWorld, fac: Dictionary) -> String:
+	for attempt in 12:
+		var candidate: String = "%s %s" % [w.rng.pick(fac.name_a), w.rng.pick(fac.name_b)]
+		var taken := false
+		for other: SimShip in w.ships.values():
+			if other.name == candidate and other.state != "departed":
+				taken = true
+		if not taken:
+			return candidate
+	return "%s %s" % [w.rng.pick(fac.name_a), w.rng.pick(fac.name_b)]
+
+
+## The design brief for one hull. The greybox builder reads it today; the same
+## fields are what a Meshy prompt or a kitbash generator would be driven from.
+static func _spec(w: SimWorld, fac: Dictionary, cls: Dictionary) -> Dictionary:
+	var palette: Array = w.rng.shuffled(fac.palette)
+	var modules: Array = []
+	for m in w.rng.shuffled(w.data.ships.modules).slice(0, w.rng.range_i(1, 3)):
+		modules.append(m)
+	return {
+		"hull": w.rng.pick(fac.hulls),
+		"style": fac.style,
+		"length": w.rng.range_i(int(cls.length[0]), int(cls.length[1])),
+		"engines": w.rng.range_i(int(cls.engines[0]), int(cls.engines[1])),
+		"pods": w.rng.range_i(int(cls.pods[0]), int(cls.pods[1])),
+		"palette": palette,
+		"modules": modules,
+		"wear": snappedf(w.rng.f(), 0.01),
+		"seed": w.rng.range_i(0, 999999),
+	}
+
+
+# --- docking --------------------------------------------------------------------
+
+static func _try_dock(w: SimWorld, ship: SimShip) -> void:
+	var used := {}
+	for other in docked(w):
+		used[other.bay] = true
+	var bay := -1
+	for i in int(w.data.ships.bays):
+		if not used.has(i):
+			bay = i
+			break
+	if bay < 0:
+		if ship.state != "holding":
+			ship.state = "holding"
+			w.emit("ship_holding", "concourse", [], {"ship": ship.id}, 0.3)
+		return
+	var stay := ship.depart - ship.arrive
+	ship.arrive = w.tick
+	ship.depart = w.tick + stay
+	ship.state = "docked"
+	ship.bay = bay
+	w.emit("ship_docked", "concourse", [], {"ship": ship.id, "bay": bay + 1}, 0.5)
+
+	ship.news = w.add_fact({"kind": "news", "weight": 0.35, "text": w.rng.pick(w.data.people.news)})
+	SimEconomy.restock(w, ship)
+
+	var room := MAX_VISITORS - _visitor_count(w)
+	for i in mini(int(ship.spec.get("visitors", 2)), room):
+		var v := SimWorldGen.make_person(w, false)
+		v.ship = ship.id
+		v.home = "layover"
+		v.loc = "concourse"
+		v.money = w.rng.range_i(60, 260)
+		v.job_title = "off the %s" % ship.name
+		w.learn(v, ship.news, "", "self")
+		ship.visitors.append(v.id)
+
+	# Sometimes a passenger does not get back aboard.
+	if ship.faction in ["sable", "free", "ouroth"] and w.residents(true).size() < TARGET_DEEP_POPULATION and w.rng.chance(0.6):
+		var home := SimHomes.vacant_home(w)
+		if home != "":
+			var newcomer := SimWorldGen.make_person(w, true)
+			newcomer.home = home
+			newcomer.loc = "concourse"
+			newcomer.flags["arrived_day"] = w.day()
+			SimWorldGen.give_job(w, newcomer)
+			SimWorldGen.give_inner_life(w, newcomer)
+			w.emit("arrived_resident", "concourse", [newcomer.id], {"ship": ship.id, "home": home}, 0.8)
+
+
+static func _depart(w: SimWorld, ship: SimShip) -> void:
+	ship.state = "departed"
+	for id in ship.visitors:
+		var v := w.person(id)
+		if v:
+			v.active = false
+			v.loc = ""
+	for c in w.residents(true):
+		if c.goal == "leave" and c.money >= FARE + 40 and c.awake() and w.rng.chance(0.2):
+			_leave(w, c, ship)
+			break
+	w.emit("ship_departed", "concourse", [], {"ship": ship.id}, 0.3)
+	ship.bay = -1
+
+
+static func _leave(w: SimWorld, c: SimCharacter, ship: SimShip) -> void:
+	c.money -= FARE
+	w.emit("left_station", "concourse", [c.id], {"ship": ship.id}, 1.0)
+	for other in w.residents(true):
+		if other.id == c.id:
+			continue
+		var r := w.rel(other, c.id)
+		if "partner" in r.tags or "friend" in r.tags:
+			SimNeeds.add(other, "calm", -0.25)
+			SimNeeds.add(other, "social", -0.2)
+		r.tags.erase("partner")
+	c.active = false
+	c.loc = ""
+	SimHomes.clear_out(w, c)
+	var p := w.place(c.job_place)
+	if p and p.owner == c.id:
+		p.owner = ""
+
+
+static func _visitor_count(w: SimWorld) -> int:
+	var n := 0
+	for c: SimCharacter in w.chars.values():
+		if c.active and c.ship != "":
+			n += 1
+	return n

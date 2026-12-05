@@ -1,0 +1,7 @@
+# Godot 4 editor cache (regenerated on first open / `godot --headless --import`)
+.godot/
+*.translation
+# Local build output
+build/
+out/
+*.tmp

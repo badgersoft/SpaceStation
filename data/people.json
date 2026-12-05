@@ -1,0 +1,122 @@
+{
+  "species": {
+    "human": {
+      "weight": 52,
+      "look": "human",
+      "given": ["Amara", "Bao", "Callum", "Dalia", "Emeka", "Farah", "Goran", "Hana", "Idris", "Jun", "Katya", "Leandro", "Mirembe", "Nico", "Oksana", "Pavel", "Quyen", "Rafael", "Soledad", "Tomasz", "Uma", "Viktor", "Wren", "Yusuf", "Zainab", "Ines", "Marlow", "Teodor", "Sunniva", "Kwame", "Anouk", "Bashir", "Carys", "Dmitri", "Esperanza", "Folake", "Gideon", "Hyun", "Ilse", "Jomo", "Kalinda", "Lorcan", "Mei", "Nadir", "Odalys", "Piotr", "Rosalind", "Santiago", "Thandiwe", "Ulises", "Vashti", "Wendell", "Xiomara", "Yaw", "Zofia"],
+      "family": ["Okonkwo", "Varga", "Lindqvist", "Abara", "Castellane", "Drummond", "Esfahani", "Fontaine", "Guerrero", "Halloran", "Ishikawa", "Jovanovic", "Kessler", "Laurent", "Mbeki", "Nakamura", "Orlov", "Petrakis", "Quintero", "Rasmussen", "Sokolov", "Tanaka", "Underhill", "Vasquez", "Whitlock", "Yilmaz", "Zielinski", "Adeyemi", "Brannigan", "Corvin"]
+    },
+    "tessari": {
+      "weight": 16,
+      "look": "Tessari: tall and narrow-boned, with freckles that glow faintly when the feeling runs high",
+      "syl_a": ["Ae", "Il", "Sa", "Thi", "Ve", "Lu", "Ny", "Io", "Ca", "Ele"],
+      "syl_b": ["lis", "rien", "ssa", "veth", "mae", "ra", "thiel", "nua", "sei", "lune"],
+      "family": ["of the Ninth Tide", "Halvarren", "Oss-Meridian", "of Low Lantern", "Thessaly-Vane", "Quillorn", "of the Slow Orbit", "Irridane"]
+    },
+    "orrun": {
+      "weight": 14,
+      "look": "Orrun: broad, slate-skinned and heavy-browed, with a voice like gravel in a drum",
+      "syl_a": ["Bor", "Grah", "Dun", "Kor", "Mok", "Tor", "Hul", "Brak", "Orr", "Vund"],
+      "syl_b": ["ak", "um", "resh", "gan", "dur", "ok", "ven", "ash", "tul", "mar"],
+      "family": ["Stonehand", "Deepquarry", "Ashfall", "Ironwake", "Greywater", "Underbarrow", "Longfurnace", "Coldseam"]
+    },
+    "vey": {
+      "weight": 10,
+      "look": "Vey: small, large-eyed and plated in amber chitin, speaking through a throat vocoder",
+      "syl_a": ["Ki", "Tzi", "Pik", "Chi", "Zee", "Rik", "Tik", "Xi", "Qui", "Sik"],
+      "syl_b": ["ri", "kit", "zza", "tik", "ree", "xa", "pip", "chi", "vik", "ssit"],
+      "family": ["of Hive Amber", "of Hive Saffron", "of Hive Low-Sun", "of Hive Quartz", "of Hive Tallow"]
+    },
+    "chassis": {
+      "weight": 8,
+      "look": "Chassis: a mind in a manufactured body, all brushed alloy and one soft status light",
+      "given": ["Ostinato", "Marrow", "Tally", "Verdigris", "Halcyon", "Ember", "Cipher", "Lathe", "Sonder", "Quorum", "Plumb", "Vesper"],
+      "family": ["Seven", "Mark Two", "Unit Nine", "Fourth Cast", "Twelve", "Revision C", "Unbranded", "Third Pour"]
+    }
+  },
+  "trait_words": {
+    "bold": ["cautious", "steady", "reckless"],
+    "warm": ["guarded", "easygoing", "open-hearted"],
+    "honest": ["slippery", "pragmatic", "scrupulous"],
+    "orderly": ["chaotic", "practical", "meticulous"],
+    "curious": ["incurious", "watchful", "restless-minded"]
+  },
+  "goals": [
+    {"id": "leave", "text": "is saving for passage off the station, though has told almost nobody where to"},
+    {"id": "keep_afloat", "text": "is trying to keep the business alive through one more lean season", "owner": true},
+    {"id": "belong", "text": "wants, more than anything, to feel the Anchorage is home"},
+    {"id": "climb", "text": "means to run this place one day and is patient about it"},
+    {"id": "atone", "text": "is trying to make up for something done a long way from here"},
+    {"id": "find", "text": "is waiting for a ship that carries someone lost years ago"},
+    {"id": "quiet", "text": "wants a quiet life and keeps not getting one"},
+    {"id": "debts", "text": "needs to get clear of what is owed before it gets worse"}
+  ],
+  "secrets": [
+    {"id": "debt", "text": "{a} owes far more than anyone on the station knows", "weight": 0.6, "valence": -0.25, "money": -160},
+    {"id": "name", "text": "{a} arrived under a different name, and the old one is on a warrant", "weight": 0.85, "valence": -0.5},
+    {"id": "skim", "text": "{a} has been quietly skimming from the takings at work", "weight": 0.8, "valence": -0.7},
+    {"id": "informant", "text": "{a} passes what is overheard to Security for a monthly envelope", "weight": 0.8, "valence": -0.6},
+    {"id": "letters", "text": "{a} writes a letter every week to someone who never answers", "weight": 0.45, "valence": 0.2},
+    {"id": "deserter", "text": "{a} walked away from a Compact Navy posting and never went back", "weight": 0.8, "valence": -0.3},
+    {"id": "illness", "text": "{a} has a diagnosis from the clinic and has told no one", "weight": 0.6, "valence": 0.3},
+    {"id": "forger", "text": "{a} can produce a clean transit pass for anyone who can pay", "weight": 0.75, "valence": -0.4},
+    {"id": "heir", "text": "{a} comes from serious money and is hiding from it", "weight": 0.6, "valence": 0.1, "money": 300},
+    {"id": "gambler", "text": "{a} cannot walk past a card table, and it is getting worse", "weight": 0.5, "valence": -0.3, "money": -60},
+    {"id": "child", "text": "{a} has a child on another station who believes {a} is dead", "weight": 0.8, "valence": -0.2},
+    {"id": "wreck", "text": "{a} was the only survivor of the Calliope wreck and has never said what happened aboard", "weight": 0.9, "valence": 0.0},
+    {"id": "stash", "text": "{a} keeps something sealed in a locker in the Undercroft and checks on it every few days", "weight": 0.7, "valence": -0.2},
+    {"id": "faith", "text": "{a} has lost the faith that everyone assumes still holds", "weight": 0.4, "valence": 0.1}
+  ],
+  "hobbies": [
+    {"trait": "curious", "item": "a half-disassembled survey drone on a cloth"},
+    {"trait": "curious", "item": "star charts annotated in three colours of ink"},
+    {"trait": "orderly", "item": "a shelf of labelled seed jars"},
+    {"trait": "orderly", "item": "a tool roll, every pocket filled"},
+    {"trait": "warm", "item": "a wall of printed photographs, edges curling"},
+    {"trait": "warm", "item": "a kettle and six mismatched cups"},
+    {"trait": "bold", "item": "a pair of scuffed zero-g racing boots"},
+    {"trait": "bold", "item": "a cracked vacuum helmet kept as a trophy"},
+    {"trait": "honest", "item": "a ledger kept to the last credit"},
+    {"trait": "honest", "item": "a small brass balance scale"}
+  ],
+  "finds": [
+    "a navigation chip stamped with a ship name nobody recognises",
+    "a child's toy tug, hand-painted, very old",
+    "a sealed tin of tea from a world that no longer exports",
+    "a bundle of paper letters tied with wire",
+    "a medal from a war the station archive does not list",
+    "a key to a lock that is not on any station plan"
+  ],
+  "gifts": [
+    "a pressed-glass paperweight with a nebula inside",
+    "a hand-wound music box that plays a docking chime",
+    "a scarf dyed in Tessari tide-blue",
+    "a carved Orrun worry-stone",
+    "a brass compass that points at nothing useful",
+    "a potted fern in a coolant canister"
+  ],
+  "valuables": {
+    "curios": ["a pre-Compact star atlas", "a jade data-seal", "a singing crystal from Ouroth"],
+    "parts": ["a crate of reactor-grade couplings", "a certified nav core", "a case of sealed relays"],
+    "drink": ["the night's takings", "a case of forty-year Kharan rye"],
+    "food": ["the week's takings", "a tin of real saffron"],
+    "produce": ["a tray of grafted orchid stock", "the seed vault key"],
+    "cargo": ["a sealed crate with no manifest entry", "a diplomatic pouch", "a pallet of medical cryo-cells"]
+  },
+  "tales": [
+    "a derelict liner still broadcasting its dinner menu",
+    "a moon where the tide comes in as glass",
+    "the last port before the Quiet, where nobody answers hails",
+    "a card game that has been running for eleven years",
+    "a customs officer who was never there twice",
+    "the wreck of the Calliope, and what was heard on its beacon"
+  ],
+  "news": [
+    "Fuel prices at Kharan Reach have doubled since the strike.",
+    "The Compact Navy is boarding tramp freighters two jumps out.",
+    "A pilgrim fleet turned back from Ouroth; nobody will say why.",
+    "Sable Lines has cut the Anchorage from its winter timetable.",
+    "A salvage crew found a hull out past the marker buoys, lights still on.",
+    "There is talk of a new customs levy on anything that comes in sealed."
+  ]
+}
