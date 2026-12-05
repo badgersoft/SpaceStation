@@ -161,7 +161,8 @@ static func _commit(w: SimWorld, m: Dictionary) -> void:
 		place.sign_text = "OUT OF ORDER"
 	else:
 		var broker := w.find_title("Pawnbroker")
-		if m.motive == "money" and broker and broker.id != culprit.id and m.place != "paper_moon":
+		var cash: bool = m.item.ends_with("takings")
+		if m.motive == "money" and not cash and broker and broker.id != culprit.id and m.place != "paper_moon":
 			var sold := _clue(w, m, {"kind": "fence", "about": culprit.id, "other": broker.id, "place": "paper_moon",
 				"text": "%s sold %s to %s, no questions asked" % [culprit.name, m.item, broker.name],
 				"secret": true, "weight": 0.75, "valence": -0.5, "key": true}, w.place("paper_moon"))
@@ -248,7 +249,7 @@ static func _discover(w: SimWorld, m: Dictionary) -> void:
 	if victim:
 		SimNeeds.add(victim, "calm", -0.25)
 	var public := _clue(w, m, {"kind": "crime", "place": m.place,
-		"text": ("%s was sabotaged in the night" % place.name) if m.kind == "sabotage" else ("%s was taken from %s in the night" % [SimText.cap(m.item), place.name]),
+		"text": ("%s was sabotaged in the night" % place.name) if m.kind == "sabotage" else ("%s went missing from %s in the night" % [SimText.cap(m.item), place.name]),
 		"weight": 0.6}, null)
 	for c in w.residents():
 		if c.loc != "" and w.place(c.loc).district == place.district:
