@@ -210,6 +210,8 @@ godot --headless --path . --script res://tests/run_tests.gd
 | `tools/run_sim.gd` | Headless runner |
 | `tools/ship_gallery.tscn` | Renders one ship of every hull type |
 | `tools/model_shots.gd` | Renders any GLB from four angles, optionally in a livery |
+| `tools/people_shots.gd` | Renders the base worker as each species in each gait |
+| `assets/people/` | The rigged base worker and its clips |
 | `tools/art/` | Texture and livery scripts for Meshy models, and the station's metal textures |
 | `assets/ships/` | Finished ship models |
 | `assets/station/` | The station's metal textures and the docking pier |
@@ -249,6 +251,16 @@ Messages API (`claude-opus-5-5`, low effort, with server-side fallbacks enabled)
 A browser build must not hold a key: set `endpoint` in the same file to a server
 of your own that adds the key and forwards the request.
 
+## The people
+
+![The base worker as each species, standing, walking and running](renders/people.png)
+
+One rigged model, recoloured and resized per person. Render this sheet with:
+
+```bash
+godot --path . --script res://tools/people_shots.gd -- /path/to/folder
+```
+
 ## The station outside
 
 The berths hang off a docking pier that runs out overhead from above the
@@ -269,9 +281,15 @@ whatever is moored below. Its place, length and masts are the `pier` entry in
   on by world position, so they line up across any box. Counters, bunks and
   crates are still plain boxes: replace those with models; the lights, signs
   and collision stay.
-- **People.** `game/npc_avatar.gd` draws a capsule per person, sized and tinted
-  by species. Swap in rigged models on a shared skeleton per species; the
-  walking and placing code does not change.
+- **People.** Everyone is the same rigged base worker for now
+  (`assets/people/worker/`, rigged in Meshy, which also supplied the walk and
+  run clips). `game/person_model.gd` resizes it by species, plays the gait that
+  matches how fast the person is moving, and builds the standing pose from the
+  walk. `game/shaders/person.gdshader` recolours it: the suit's pale panels take
+  a colour of the person's own, and the skin takes their tone or their species'
+  colour. More bodies and faces go in as further models on the same skeleton.
+  Sitting, drinking, talking and being led away have no animation yet: people
+  stand where the simulation puts them.
 - **Ships.** `game/ship_builder.gd` assembles a block-out hull from each
   ship's spec, with one function per hull type. The block-out, the spec and the
   faction's `style` line in `data/ships.json` together are the brief for a

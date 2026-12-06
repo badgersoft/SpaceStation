@@ -3,8 +3,9 @@ extends StaticBody3D
 ## The visible body of one simulated person. It holds no opinions: it reads the
 ## character's state each frame and walks to wherever the simulation says they are.
 ##
-## Greybox: a capsule tinted by species with a head and a name. The rigged
-## Meshy characters replace the capsule; the walking and placing stay.
+## The body is the rigged base worker (PersonModel), resized by species and
+## recoloured per person. If that model is missing, a capsule with a head
+## stands in.
 
 const SPECIES_TINT := {
 	"human": Color(0.85, 0.62, 0.48), "tessari": Color(0.55, 0.75, 0.95), "orrun": Color(0.45, 0.47, 0.5),
@@ -22,6 +23,7 @@ var _route := PackedVector3Array()
 var _at_place := ""
 var _target_place := ""
 var _body: MeshInstance3D
+var _model: PersonModel
 var _label: Label3D
 var _height := 1.72
 
@@ -36,6 +38,39 @@ func setup(c: SimCharacter, w: SimWorld, lay: StationLayout) -> void:
 	_height = SPECIES_HEIGHT.get(c.species, 1.72) * (0.94 + 0.12 * SimRng.hash01(c.id + "h"))
 	var girth: float = SPECIES_GIRTH.get(c.species, 0.24)
 
+	# Named residents wear a colour of their own; passers-through wear grey.
+	var suit := Color.from_hsv(SimRng.hash01(c.id + "hue"), 0.42 if c.deep else 0.1, 1.0 if c.deep else 0.62)
+	_model = PersonModel.create(_height, clampf(girth / 0.24, 0.88, 1.3), suit, c.species, c.id)
+	if _model:
+		add_child(_model)
+	else:
+		_stand_in(c, girth)
+
+	var shape := CapsuleShape3D.new()
+	shape.radius = girth + 0.08
+	shape.height = _height
+	var cs := CollisionShape3D.new()
+	cs.shape = shape
+	cs.position.y = _height * 0.5
+	add_child(cs)
+
+	_label = Label3D.new()
+	_label.text = c.name if c.deep else c.given
+	_label.font_size = 40
+	_label.pixel_size = 0.0035
+	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_label.modulate = Color(1, 1, 1, 0.9) if c.deep else Color(0.7, 0.7, 0.7, 0.7)
+	_label.position.y = _height + 0.28
+	_label.visibility_range_end = 14.0
+	add_child(_label)
+
+	_at_place = _sim_place()
+	_target_place = _at_place
+	position = layout.spot(_at_place, c.id)
+
+
+## A capsule and a head, for when the model is not there.
+func _stand_in(c: SimCharacter, girth: float) -> void:
 	var tint: Color = SPECIES_TINT.get(c.species, Color.WHITE)
 	var cloth := Color.from_hsv(SimRng.hash01(c.id + "hue"), 0.45, 0.5 if c.deep else 0.28)
 	var capsule := CapsuleMesh.new()
@@ -69,28 +104,6 @@ func setup(c: SimCharacter, w: SimWorld, lay: StationLayout) -> void:
 		mark.position = Vector3(0, _height - 0.12, 0.12)
 		add_child(mark)
 
-	var shape := CapsuleShape3D.new()
-	shape.radius = girth + 0.08
-	shape.height = _height
-	var cs := CollisionShape3D.new()
-	cs.shape = shape
-	cs.position.y = _height * 0.5
-	add_child(cs)
-
-	_label = Label3D.new()
-	_label.text = c.name if c.deep else c.given
-	_label.font_size = 40
-	_label.pixel_size = 0.0035
-	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	_label.modulate = Color(1, 1, 1, 0.9) if c.deep else Color(0.7, 0.7, 0.7, 0.7)
-	_label.position.y = _height + 0.28
-	_label.visibility_range_end = 14.0
-	add_child(_label)
-
-	_at_place = _sim_place()
-	_target_place = _at_place
-	position = layout.spot(_at_place, c.id)
-
 
 func _mat(colour: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -114,6 +127,7 @@ func _process(delta: float) -> void:
 		_target_place = want
 		var spot := layout.spot(want, "%s%d" % [character.id, character.act_started])
 		_route = layout.path(position, _at_place, spot, want)
+	var pace := 0.0
 	if not _route.is_empty():
 		var target := _route[0]
 		var to := target - position
@@ -124,6 +138,7 @@ func _process(delta: float) -> void:
 		# Hurry if the simulation is already ahead of the walk, but stay on foot.
 		var time_left := maxf(1.0, (character.act_until - world.tick) * seconds_per_tick) if character.act == "travel" else 6.0
 		var speed := clampf(remaining / time_left, 1.3, 5.0)
+		pace = speed
 		var step := speed * delta
 		if to.length() <= step:
 			position = Vector3(target.x, 0, target.z)
@@ -134,6 +149,9 @@ func _process(delta: float) -> void:
 			position += to.normalized() * step
 			rotation.y = lerp_angle(rotation.y, atan2(to.x, to.z), minf(1.0, delta * 8.0))
 			_at_place = layout.place_at(position) if layout.place_at(position) != "" else _at_place
+
+	if _model:
+		_model.move(pace)
 
 	# Sleepers lie down; everyone else stands.
 	var lying := character.act == "sleep" and _route.is_empty()
