@@ -94,5 +94,15 @@
       ]
     }
   ],
+  "regulars": [
+    {
+      "name": "Opal Chase", "faction": "free", "cls": "armed trader", "hull": "gunship",
+      "style": "A blunt, dark, hard-used gunship turned trader: riveted black plate gone brown at the seams, twin cannon under the nose, two engine pods on stub wings burning red.",
+      "palette": ["#2a2624", "#8a8f96", "#ff4a3a"],
+      "length": 110, "engines": 2, "wear": 0.7,
+      "away_days": [2, 5], "dock_hours": [10, 26], "visitors": [2, 4],
+      "cargo": {"curios": [4, 16], "parts": [6, 24], "drink": [6, 30], "food": [0, 24]}
+    }
+  ],
   "modules": ["sensor mast", "habitat ring", "dorsal crane", "shuttle cradle", "radiator fins", "comm dish", "fuel bladders", "observation blister"]
 }

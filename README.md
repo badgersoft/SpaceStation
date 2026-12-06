@@ -67,6 +67,8 @@ and `SECONDS_PER_TICK` in `game/main.gd`.
   restocks the shops. Residents sometimes leave on one, and newcomers arrive.
   The Night Post, couriers who are really smugglers, will not dock while a
   Compact patrol cutter is alongside, and slip away early if one comes in.
+  Some ships are regulars with a name of their own, like the Opal Chase, and
+  keep coming back.
 - **The sifter.** Reads back over the event log and names the stories in it:
   feuds, betrayals, unrequited hopes, debt spirals.
 
@@ -74,11 +76,11 @@ and `SECONDS_PER_TICK` in `game/main.gd`.
 
 ## The ships
 
-Nine hull types across seven factions. Eight are block-outs: primitives
+Ten hull types across seven factions. Eight are block-outs: primitives
 arranged to fix the silhouette, proportions, and where engines, windows and
-fittings go. The ninth, the Night Post courier, is a finished model. No two
-ships are the same, because length, engine count, cargo, fittings and wear are
-rolled per ship.
+fittings go. The other two, the Night Post courier and the Opal Chase, are
+finished models. No two generated ships are the same, because length, engine
+count, cargo, fittings and wear are rolled per ship.
 
 ![One ship of each hull type](renders/ships.png)
 
@@ -121,6 +123,32 @@ To see a faction's ship from the concourse without waiting for one:
 
 ```bash
 godot --path . -- --seed 1 --shots /path/to/folder --dock nightpost
+```
+
+### Named ships
+
+The Opal Chase is one particular ship, not a type: an old gunship turned armed
+trader, 110 metres, flying with the Free Traders. Her model was supplied
+finished and reduced here from 2.9 million triangles to 102,000; the red cores
+of her engines are her emission map.
+
+![The Opal Chase](renders/opal_chase.png)
+
+She is listed under `regulars` in `data/ships.json`, which fixes her name,
+hull, length and colours. A regular calls, stays a day or so, leaves, and is
+due back a few days later (`away_days`), so there is only ever one of her and
+the station comes to know her: from her second call on, the journal says she
+is back. Her crew and cargo are rolled fresh each visit. Add another entry to
+give the station another familiar ship.
+
+![The Opal Chase alongside, from the concourse](renders/opal_chase_at_dock.png)
+
+Ships at the main berths lie rolled a few degrees towards the window
+(`bays.bank` in `data/layout.json`), so the concourse sees some deck and not
+only a flank. To put her alongside without waiting, name her:
+
+```bash
+godot --path . -- --seed 2 --shots /path/to/folder --dock opal_chase
 ```
 
 To do the same for another Meshy model:

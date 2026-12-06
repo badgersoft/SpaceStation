@@ -90,6 +90,15 @@ func _test_invariants(data: SimData) -> void:
 		if s.state == "docked":
 			docked += 1
 	_check(docked <= int(data.ships.bays), "no more ships docked than there are bays")
+	for r: Dictionary in data.ships.get("regulars", []):
+		var calls := 0
+		var here := 0
+		for s: SimShip in w.ships.values():
+			if s.name == r.name:
+				calls += 1
+				if s.state != "departed":
+					here += 1
+		_check(calls >= 2 and here <= 1, "the %s keeps coming back, one of her at a time (%d calls)" % [r.name, calls])
 	var slept := 0
 	for c in w.residents(true):
 		if c.needs.rest > 0.15:
@@ -133,6 +142,9 @@ func _test_ships(data: SimData) -> void:
 			if hull not in ShipBuilder.HULLS:
 				unknown.append(hull)
 	_check(unknown.is_empty(), "every faction's hulls are ones the builder can make %s" % str(unknown))
+	for r: Dictionary in data.ships.get("regulars", []):
+		_check(r.hull in ShipBuilder.HULLS and not SimShips._faction(SimWorld.create(1, data), r.faction).is_empty(),
+			"the %s has a hull the builder can make and a faction that exists" % r.name)
 	for hull: String in ShipBuilder.MODELS:
 		_check(ResourceLoader.exists(ShipBuilder.MODELS[hull]), "the %s hull's finished model is in the project" % hull)
 

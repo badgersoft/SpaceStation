@@ -7,7 +7,8 @@ extends Node3D
 ##   --new        found a new station from a random seed
 ##   --low        force the low-quality look (what the browser build uses)
 ##   --shots DIR  walk a fixed tour, save screenshots to DIR, and quit
-##   --dock ID    with --shots: have a ship of this faction alongside for the pictures
+##   --dock ID    with --shots: have a ship of this faction, or this named ship
+##                (opal_chase), alongside for the pictures
 
 const SAVE_PATH := "user://station.save"
 ## Real seconds per ten-minute simulation tick: an hour passes in 24 seconds.
@@ -160,8 +161,8 @@ func _sync_ships(instant: bool) -> void:
 		if docked and not _ships.has(ship.id):
 			# Ships lie broadside to the concourse window, each berth further out
 			# than the last, so an arrival slides across the whole view. Small
-			# craft take a pad close under the window instead, at full size and
-			# banked to show their backs, or they would be specks.
+			# craft take a pad close under the window instead, at full size, or
+			# they would be specks.
 			var pads: Dictionary = layout.bays.get("pads", {})
 			var small: bool = not pads.is_empty() and float(ship.spec.length) < float(pads.under)
 			var dock: Dictionary = pads if small else layout.bays
@@ -177,8 +178,8 @@ func _sync_ships(instant: bool) -> void:
 			var length: float = ship.spec.length * dock.scale
 			var berth := Vector3(b[0], b[1], b[2] - length * 0.5)
 			node.rotation.y = PI * 0.5
-			if small:
-				node.rotation.x = deg_to_rad(float(pads.bank))
+			# Rolled a little towards the window, to show the deck and not just the flank.
+			node.rotation.x = deg_to_rad(float(dock.get("bank", 0.0)))
 			add_child(node)
 			_ships[ship.id] = node
 			if instant:
@@ -370,14 +371,25 @@ func _parse_args() -> Dictionary:
 	return out
 
 
-## Brings a ship of the given faction straight in, for the screenshot tour.
-func _stage_ship(faction: String) -> void:
-	if not world.data.ships.factions.any(func(f: Dictionary) -> bool: return f.id == faction):
-		push_warning("no such faction: %s" % faction)
+## Brings a ship straight in for the screenshot tour: a named ship, or one of
+## the given faction.
+func _stage_ship(wanted: String) -> void:
+	# The nearest berth is the one the camera sees best, so whoever is in it goes.
+	for other in SimShips.docked(world):
+		if other.bay == 0:
+			SimShips._depart(world, other)
+	for r: Dictionary in world.data.ships.get("regulars", []):
+		if str(r.name).to_lower().replace(" ", "_") == wanted.to_lower():
+			var named := SimShips.regular(world, r, world.tick)
+			world.ships[named.id] = named
+			SimShips._try_dock(world, named)
+			return
+	if not world.data.ships.factions.any(func(f: Dictionary) -> bool: return f.id == wanted):
+		push_warning("no such ship or faction: %s" % wanted)
 		return
 	while true:
 		var ship := SimShips.generate(world, world.tick)
-		if ship.faction == faction:
+		if ship.faction == wanted:
 			world.ships[ship.id] = ship
 			SimShips._try_dock(world, ship)
 			return

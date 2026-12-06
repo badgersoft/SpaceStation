@@ -35,7 +35,7 @@
     {"a": "passage", "b": "undercroft", "at": [0, -14], "w": 4.0}
   ],
   "homes": {"along": "spindle_row", "start_x": 32, "pitch": 5.0, "width": 4.5, "depth": 6.0, "h": 3.0, "colour": "#ffb37a"},
-  "bays": {"scale": 0.4, "berths": [[-90, 2, 0], [-140, 29, 6], [-195, -22, -6]],
+  "bays": {"scale": 0.4, "bank": 14, "berths": [[-90, 2, 0], [-140, 29, 6], [-195, -22, -6]],
            "pads": {"under": 30, "scale": 1.0, "bank": 40, "berths": [[-67, 2.6, 0], [-86, 11, 13], [-82, -8, -13]]}},
   "pier": {"note": "The docking pier outside the concourse window. It runs out along -x overhead, in segments; start is where its top meets the station. A mast runs from it at x to height to, up or down. Floodlights hang under it every lamp_pitch metres.",
            "model": "res://assets/station/docking_pier/docking_pier.glb",

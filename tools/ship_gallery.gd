@@ -7,7 +7,7 @@ extends Node3D
 ## display: it draws real frames.
 
 const LENGTH_SCALE := 0.4
-const COLUMNS := 3
+const COLUMNS := 2
 
 var _camera: Camera3D
 var _title: Label
@@ -27,6 +27,10 @@ func _ready() -> void:
 			found[ship.spec.hull] = ship
 		if found.size() == ShipBuilder.HULLS.size():
 			break
+	# Named ships are not rolled: they have a hull of their own.
+	for r: Dictionary in world.data.ships.get("regulars", []):
+		if not found.has(r.hull):
+			found[r.hull] = SimShips.regular(world, r, 0)
 
 	_stage()
 	var shots: Array[Image] = []

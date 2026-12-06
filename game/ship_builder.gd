@@ -12,11 +12,12 @@ class_name ShipBuilder
 ## A ship lies along -X: nose at the origin, tail at -length.
 
 ## Every hull type the builder knows. Anything else gets a box freighter.
-const HULLS := ["spine_hauler", "box_freighter", "liner", "yacht", "cutter", "tramp", "pilgrim", "salvage_rig", "courier"]
+const HULLS := ["spine_hauler", "box_freighter", "liner", "yacht", "cutter", "tramp", "pilgrim", "salvage_rig", "courier", "gunship"]
 
 ## Finished models, by hull type. Each is modelled nose towards -X.
 const MODELS := {
 	"courier": "res://assets/ships/smuggler_courier/smuggler_courier.glb",
+	"gunship": "res://assets/ships/opal_chase/opal_chase.glb",
 }
 
 ## Hulls sit on their own render layer so the distant sun can light them

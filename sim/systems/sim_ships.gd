@@ -41,6 +41,7 @@ static func upcoming(w: SimWorld) -> Array[SimShip]:
 # --- generation -----------------------------------------------------------------
 
 static func _top_up_queue(w: SimWorld) -> void:
+	_send_regulars(w)
 	var pending := upcoming(w)
 	var last: int = int(w.flags.get("last_arrival", w.tick))
 	while pending.size() < QUEUE_AHEAD:
@@ -49,6 +50,49 @@ static func _top_up_queue(w: SimWorld) -> void:
 		w.ships[ship.id] = ship
 		pending.append(ship)
 	w.flags["last_arrival"] = last
+
+
+## Named ships that keep coming back. Each has a flag holding the tick she is
+## next due, or -1 while she is inbound or alongside.
+static func _send_regulars(w: SimWorld) -> void:
+	for r: Dictionary in w.data.ships.get("regulars", []):
+		var key := "regular %s" % r.name
+		if not w.flags.has(key):
+			w.flags[key] = w.tick + w.rng.range_i(0, int(r.away_days[1]) * SimTime.TICKS_PER_DAY)
+		var due := int(w.flags[key])
+		if due >= 0 and w.tick >= due:
+			var ship := regular(w, r, w.tick + w.rng.range_i(6, 40))
+			w.ships[ship.id] = ship
+			w.flags[key] = -1
+
+
+## One call by a named ship. She is the same ship every time: same hull, same
+## length, same wear.
+static func regular(w: SimWorld, r: Dictionary, arrive_tick: int) -> SimShip:
+	var fac := _faction(w, r.faction)
+	var ship := SimShip.new()
+	ship.id = w.next_id("s")
+	ship.faction = r.faction
+	ship.faction_name = fac.get("name", "")
+	ship.cls = r.cls
+	ship.name = r.name
+	ship.arrive = arrive_tick
+	ship.depart = arrive_tick + w.rng.range_i(int(r.dock_hours[0]), int(r.dock_hours[1])) * SimTime.TICKS_PER_HOUR
+	for good in r.cargo:
+		ship.cargo[good] = w.rng.range_i(int(r.cargo[good][0]), int(r.cargo[good][1]))
+	ship.spec = {
+		"hull": r.hull, "style": r.style, "length": int(r.length), "engines": int(r.engines), "pods": 0,
+		"palette": r.palette.duplicate(), "modules": [], "wear": float(r.wear), "seed": 0, "regular": true,
+		"visitors": w.rng.range_i(int(r.visitors[0]), int(r.visitors[1])),
+	}
+	return ship
+
+
+static func _faction(w: SimWorld, id: String) -> Dictionary:
+	for fac: Dictionary in w.data.ships.factions:
+		if fac.id == id:
+			return fac
+	return {}
 
 
 static func generate(w: SimWorld, arrive_tick: int) -> SimShip:
@@ -110,10 +154,7 @@ static func _spec(w: SimWorld, fac: Dictionary, cls: Dictionary) -> Dictionary:
 
 ## True while a ship this one's faction keeps clear of is alongside.
 static func _wary(w: SimWorld, ship: SimShip) -> bool:
-	var avoids: Array = []
-	for fac: Dictionary in w.data.ships.factions:
-		if fac.id == ship.faction:
-			avoids = fac.get("avoids", [])
+	var avoids: Array = _faction(w, ship.faction).get("avoids", [])
 	if avoids.is_empty():
 		return false
 	for other in docked(w):
@@ -146,7 +187,11 @@ static func _try_dock(w: SimWorld, ship: SimShip) -> void:
 	ship.depart = w.tick + stay
 	ship.state = "docked"
 	ship.bay = bay
-	w.emit("ship_docked", "concourse", [], {"ship": ship.id, "bay": bay + 1}, 0.5)
+	var calls := 0
+	if ship.spec.get("regular", false):
+		calls = int(w.flags.get("calls %s" % ship.name, 0))
+		w.flags["calls %s" % ship.name] = calls + 1
+	w.emit("ship_returned" if calls > 0 else "ship_docked", "concourse", [], {"ship": ship.id, "bay": bay + 1}, 0.5)
 
 	ship.news = w.add_fact({"kind": "news", "weight": 0.35, "text": w.rng.pick(w.data.people.news)})
 	SimEconomy.restock(w, ship)
@@ -178,6 +223,10 @@ static func _try_dock(w: SimWorld, ship: SimShip) -> void:
 ## `slipped` is a ship leaving ahead of time to keep out of someone's way.
 static func _depart(w: SimWorld, ship: SimShip, slipped := false) -> void:
 	ship.state = "departed"
+	if ship.spec.get("regular", false):
+		for r: Dictionary in w.data.ships.get("regulars", []):
+			if r.name == ship.name:
+				w.flags["regular %s" % r.name] = w.tick + w.rng.range_i(int(r.away_days[0]), int(r.away_days[1])) * SimTime.TICKS_PER_DAY
 	for id in ship.visitors:
 		var v := w.person(id)
 		if v:

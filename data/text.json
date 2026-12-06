@@ -24,6 +24,7 @@
     "ship_docked": ["The {cls} {ship} of the {faction} docked at bay {bay}.", "{ship} ({faction}) is alongside at bay {bay}."],
     "ship_departed": ["The {ship} cast off and burned for the marker buoys.", "{ship} has departed."],
     "ship_holding": ["The {ship} is holding off the station; every bay is full."],
+    "ship_returned": ["The {ship} is back, alongside at bay {bay}.", "{ship} again, bay {bay}. Half the docks know her engines by ear."],
     "ship_lurking": ["The {ship} is standing off with her lights down. She will not come in while a patrol cutter is alongside.", "{ship} ({faction}) has asked for a later slot, and gave no reason."],
     "ship_slipped": ["The {ship} cast off early and without clearance, about a minute after the patrol cutter docked.", "{ship} is gone. Nobody at Customs remembers signing her out."],
     "arrived_resident": ["{a} stepped off the {ship} with one bag and took the lease on {home}.", "A new face on Spindle Row: {a}, off the {ship}."],
