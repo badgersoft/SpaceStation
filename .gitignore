@@ -1,0 +1,18 @@
+# Godot 4 editor cache (regenerated on first open / `godot --headless --import`)
+.godot/
+*.translation
+# Local build output
+build/
+out/
+*.tmp
+# Meshy job records: task snapshots carry signed download links
+meshy_output/
+# Raw Meshy exports: millions of triangles and over GitHub's 100 MB file limit.
+# The game uses the reduced copies; these are re-downloadable from Meshy.
+# The .gdignore stops the engine importing them.
+assets/ships/raw/*
+!assets/ships/raw/.gdignore
+__pycache__/
+# Art tools: `npm install --prefix tools/art/node` fetches the mesh reducer.
+node_modules/
+package-lock.json

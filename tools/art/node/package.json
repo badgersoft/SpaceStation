@@ -1,0 +1,9 @@
+{
+  "name": "vesper-art-tools",
+  "private": true,
+  "type": "module",
+  "description": "Mesh reduction for finished models. Run `npm install` here once.",
+  "dependencies": {
+    "meshoptimizer": "1.2.0"
+  }
+}

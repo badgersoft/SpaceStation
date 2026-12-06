@@ -1,0 +1,108 @@
+{
+  "bays": 3,
+  "factions": [
+    {
+      "id": "kharan", "name": "Kharan Freight Combine", "weight": 28,
+      "style": "Slab-sided bulk haulers. Exposed spine, bolted cargo pods, hazard striping, soot round every vent.",
+      "palette": ["#c8632b", "#3a3d42", "#e8d9a0"],
+      "hulls": ["spine_hauler", "box_freighter"],
+      "name_a": ["Patient", "Honest", "Long", "Second", "Iron", "Late", "Heavy", "Steady"],
+      "name_b": ["Ledger", "Burden", "Haul", "Margin", "Tonnage", "Shift", "Quota", "Dividend"],
+      "classes": [
+        {"cls": "bulk hauler", "length": [180, 320], "engines": [2, 4], "pods": [6, 14],
+          "cargo": {"food": [50, 110], "produce": [0, 40], "parts": [10, 30], "drink": [20, 60]},
+          "visitors": [2, 3], "dock_hours": [10, 20]}
+      ]
+    },
+    {
+      "id": "sable", "name": "Sable Lines", "weight": 18,
+      "style": "Passenger liners. Long white hulls, a gold keel stripe, rows of warm windows, a glass observation prow.",
+      "palette": ["#f2efe6", "#c9a24a", "#1c2233"],
+      "hulls": ["liner", "yacht"],
+      "name_a": ["Evening", "Gilded", "Serene", "Distant", "Silver", "Halcyon", "Quiet", "Radiant"],
+      "name_b": ["Passage", "Meridian", "Reverie", "Crossing", "Sojourn", "Aurora", "Promenade", "Interval"],
+      "classes": [
+        {"cls": "star liner", "length": [240, 400], "engines": [2, 3], "pods": [0, 2],
+          "cargo": {"curios": [8, 24], "drink": [10, 40]},
+          "visitors": [4, 7], "dock_hours": [8, 14]}
+      ]
+    },
+    {
+      "id": "compact", "name": "Meridian Compact Navy", "weight": 10,
+      "style": "Patrol cutters. Angular dark-blue armour, recessed running lights, a dorsal sensor mast, no windows at all.",
+      "palette": ["#16233d", "#7f8a99", "#d23b3b"],
+      "hulls": ["cutter"],
+      "name_a": ["Resolute", "Vigilant", "Unbending", "Sovereign", "Stern", "Watchful"],
+      "name_b": ["Accord", "Mandate", "Warrant", "Bulwark", "Tribunal", "Statute"],
+      "classes": [
+        {"cls": "patrol cutter", "length": [90, 140], "engines": [3, 4], "pods": [0, 0],
+          "cargo": {"parts": [0, 8]},
+          "visitors": [2, 4], "dock_hours": [6, 12]}
+      ]
+    },
+    {
+      "id": "free", "name": "Free Traders", "weight": 24,
+      "style": "Tramp ships. Patchwork plating in three paint jobs, mismatched engines, a hand-lettered name, something welded on that should not be.",
+      "palette": ["#4f7a6b", "#b8452f", "#d9c27a", "#5b5560"],
+      "hulls": ["tramp", "box_freighter"],
+      "name_a": ["Lucky", "Borrowed", "Third", "Crooked", "Merry", "Unpaid", "Stubborn", "Last"],
+      "name_b": ["Chance", "Time", "Mortgage", "Sparrow", "Widow", "Favour", "Argument", "Dollar"],
+      "classes": [
+        {"cls": "tramp trader", "length": [60, 130], "engines": [1, 3], "pods": [1, 5],
+          "cargo": {"curios": [2, 14], "parts": [4, 22], "drink": [8, 40], "food": [0, 40], "produce": [0, 20]},
+          "visitors": [1, 3], "dock_hours": [8, 30]}
+      ]
+    },
+    {
+      "id": "ouroth", "name": "Ouroth Pilgrim Fleet", "weight": 10,
+      "style": "Grown, not built. Ribbed organic hulls the colour of deep water, bioluminescent seams that pulse slowly, sails of living membrane.",
+      "palette": ["#12403f", "#4fe0c0", "#8a5cc7"],
+      "hulls": ["pilgrim"],
+      "name_a": ["Tide", "Lantern", "Chorus", "Vigil", "Ember", "Hollow"],
+      "name_b": ["of the Ninth Hour", "Returning", "Unspoken", "of Low Water", "Before Dawn", "That Waits"],
+      "classes": [
+        {"cls": "pilgrim ark", "length": [150, 260], "engines": [1, 2], "pods": [0, 3],
+          "cargo": {"produce": [20, 60], "curios": [4, 12]},
+          "visitors": [3, 6], "dock_hours": [12, 24]}
+      ]
+    },
+    {
+      "id": "vanta", "name": "Vantablack Salvage", "weight": 10,
+      "style": "Scavenger rigs. Matte-black hulls bristling with grapples and cutting arms, a wreck or two lashed alongside.",
+      "palette": ["#0c0c0e", "#f0b429", "#6b6f76"],
+      "hulls": ["salvage_rig"],
+      "name_a": ["Carrion", "Second", "Finders", "Bone", "Midnight", "Cold"],
+      "name_b": ["Opinion", "Harvest", "Keepers", "Picker", "Inventory", "Reckoning"],
+      "classes": [
+        {"cls": "salvage rig", "length": [70, 150], "engines": [2, 3], "pods": [2, 6],
+          "cargo": {"parts": [20, 50], "curios": [0, 8]},
+          "visitors": [1, 3], "dock_hours": [8, 18]}
+      ]
+    },
+    {
+      "id": "nightpost", "name": "Night Post", "weight": 8,
+      "style": "One-seat couriers. A flat graphite dart with swept wings, a long canopy and twin engines, edged in thin cyan light. Fast, unarmoured, nothing to see in the hold.",
+      "palette": ["#2b2f36", "#3d444d", "#3ee8f0", "#1c1f24"],
+      "hulls": ["courier"],
+      "avoids": ["compact"],
+      "name_a": ["Quiet", "Late", "Unsigned", "Plain", "Small", "Second", "Kind", "Blank"],
+      "name_b": ["Letter", "Parcel", "Errand", "Postscript", "Receipt", "Envelope", "Regards", "Reply"],
+      "classes": [
+        {"cls": "fast courier", "length": [16, 22], "engines": [2, 2], "pods": [0, 0], "fittings": [0, 0],
+         "cargo": {"curios": [2, 8], "parts": [0, 6], "drink": [2, 10]},
+         "visitors": [1, 1], "dock_hours": [3, 10]}
+      ]
+    }
+  ],
+  "regulars": [
+    {
+      "name": "Opal Chase", "faction": "free", "cls": "armed trader", "hull": "gunship",
+      "style": "A blunt, dark, hard-used gunship turned trader: riveted black plate gone brown at the seams, twin cannon under the nose, two engine pods on stub wings burning red.",
+      "palette": ["#2a2624", "#8a8f96", "#ff4a3a"],
+      "length": 110, "engines": 2, "wear": 0.7,
+      "away_days": [2, 5], "dock_hours": [10, 26], "visitors": [2, 4],
+      "cargo": {"curios": [4, 16], "parts": [6, 24], "drink": [6, 30], "food": [0, 24]}
+    }
+  ],
+  "modules": ["sensor mast", "habitat ring", "dorsal crane", "shuttle cradle", "radiator fins", "comm dish", "fuel bladders", "observation blister"]
+}
