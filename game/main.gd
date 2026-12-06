@@ -60,7 +60,7 @@ func _ready() -> void:
 	# The local star: lights the ships outside and nothing indoors.
 	var sun := DirectionalLight3D.new()
 	sun.light_color = Color(0.85, 0.92, 1.0)
-	sun.light_energy = 0.8
+	sun.light_energy = 0.65
 	sun.light_cull_mask = ShipBuilder.HULL_LAYER
 	# Shines outward from behind the station, so the side of a berthed ship
 	# that faces the windows is the lit one.

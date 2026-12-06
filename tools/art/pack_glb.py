@@ -1,7 +1,7 @@
 """Write a game-sized GLB: 2K JPEG textures, and optionally another colour map
 and an emission map.
 
-    python3 tools/art/pack_glb.py IN.glb OUT.glb [--colour TEXTURE] [--emission TEXTURE] [--glow 3.0]
+    python3 tools/art/pack_glb.py IN.glb OUT.glb [--colour TEXTURE] [--emission TEXTURE] [--glow 3.0] [--size 2048]
 
 IN.glb is a single-material model whose mesh has already been reduced.
 --colour replaces the base colour map. --emission adds a map of the parts that
@@ -35,10 +35,11 @@ def pack(src, out, colour=None, emission=None, glow=3.0, size=2048):
         data = blob[bv.get("byteOffset", 0): bv.get("byteOffset", 0) + bv["byteLength"]]
         if vi in image_views:
             idx = image_views[vi]
-            swap = colour is not None and role[idx] == "base"
+            kind = role.get(idx, "other")   # an emission map the model came with, say
+            swap = colour is not None and kind == "base"
             img = Image.open(colour if swap else io.BytesIO(data))
             # Normal maps get gentler compression: blocking there shows as dents.
-            data = _jpeg(img, size, 95, 0) if role[idx] == "normal" else _jpeg(img, size, 90, 2)
+            data = _jpeg(img, size, 95, 0) if kind == "normal" else _jpeg(img, size, 90, 2)
             j["images"][idx]["mimeType"] = "image/jpeg"
         chunks.append(data)
 
@@ -79,5 +80,6 @@ if __name__ == "__main__":
     ap.add_argument("--colour")
     ap.add_argument("--emission")
     ap.add_argument("--glow", type=float, default=3.0)
+    ap.add_argument("--size", type=int, default=2048, help="texture width and height")
     a = ap.parse_args()
-    pack(a.src, a.out, a.colour, a.emission, a.glow)
+    pack(a.src, a.out, a.colour, a.emission, a.glow, a.size)

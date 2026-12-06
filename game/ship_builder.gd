@@ -76,10 +76,24 @@ static func build(ship: SimShip, length_scale: float) -> Node3D:
 ## Fits a finished model to the ship's length. False if it could not be loaded,
 ## in which case the caller falls back to a block-out.
 static func _model(k: Kit, path: String) -> bool:
+	# A tired ship's running lights are dimmer.
+	var model := fit_model(path, k.length, lerpf(1.0, 0.45, k.wear))
+	if model == null:
+		return false
+	k.root.add_child(model)
+	return true
+
+
+## Loads a model made nose-towards -X and returns it turned to face +X, scaled
+## to `length` and with its nose on the origin, on the hull layer and out of
+## the station's fog. `glow` scales whatever light it gives off. The fitted
+## size is left on the node as the "size" meta. Null if it cannot be loaded.
+## Anything that sits out in space with the ships can be fitted this way.
+static func fit_model(path: String, length: float, glow := 1.0) -> Node3D:
 	var scene := load(path) as PackedScene
 	if scene == null:
-		push_warning("ship model missing: %s" % path)
-		return false
+		push_warning("model missing: %s" % path)
+		return null
 	var model := scene.instantiate() as Node3D
 	var first := true
 	var box := AABB()
@@ -99,22 +113,22 @@ static func _model(k: Kit, path: String) -> bool:
 			var paint := part.mesh.surface_get_material(i).duplicate() as BaseMaterial3D
 			if paint == null:
 				continue
-			# Station fog is for the station; a tired ship's running lights are dimmer.
 			paint.disable_fog = true
-			paint.emission_energy_multiplier *= lerpf(1.0, 0.45, k.wear)
+			paint.emission_energy_multiplier *= glow
 			part.set_surface_override_material(i, paint)
 	if first or box.size.x <= 0.0:
 		model.free()
-		return false
+		return null
 
-	# Turn it round to face +X, scale it to length, and put its nose on the origin.
-	var s := k.length / box.size.x
+	var s := length / box.size.x
 	var centre := box.get_center()
 	model.transform = Transform3D(
 		Basis(Vector3.UP, PI).scaled(Vector3.ONE * s),
 		Vector3(s * box.position.x, -s * centre.y, s * centre.z))
-	k.root.add_child(model)
-	return true
+	var holder := Node3D.new()
+	holder.add_child(model)
+	holder.set_meta("size", box.size * s)
+	return holder
 
 
 # --- hull types -----------------------------------------------------------------
@@ -514,6 +528,9 @@ class Kit extends RefCounted:
 		wear = float(design.wear)
 		var palette: Array = design.palette
 		main = Color(palette[0]).darkened(0.18 * wear)
+		# Even white paint keeps back some of the light. Pure white under the
+		# sun burns out to a flat shape with no shading on it.
+		main.v = minf(main.v, 0.7)
 		accent_colour = Color(palette[1 % palette.size()])
 		lamp = Color(palette[2 % palette.size()])
 		hull = mat(main, 0.45 + 0.45 * wear, 0.5)

@@ -212,6 +212,7 @@ godot --headless --path . --script res://tests/run_tests.gd
 | `tools/model_shots.gd` | Renders any GLB from four angles, optionally in a livery |
 | `tools/art/` | Texture and livery scripts for Meshy models, and the station's metal textures |
 | `assets/ships/` | Finished ship models |
+| `assets/station/` | The station's metal textures and the docking pier |
 | `tests/run_tests.gd` | Headless tests |
 
 The rule that holds it together: **the simulation decides what is true, and
@@ -247,6 +248,17 @@ and set `ANTHROPIC_API_KEY` in the environment. Requests go to the Claude
 Messages API (`claude-opus-5-5`, low effort, with server-side fallbacks enabled).
 A browser build must not hold a key: set `endpoint` in the same file to a server
 of your own that adds the key and forwards the request.
+
+## The station outside
+
+The berths hang off a docking pier that runs out overhead from above the
+concourse window: a box-girder boom with pipe runs down its flanks and tanks
+slung beneath, generated in Meshy as one 72 metre segment and laid end to end.
+A mast drops from it to the lowest berth, and floodlights along it light
+whatever is moored below. Its place, length and masts are the `pier` entry in
+`data/layout.json`; the model is `assets/station/docking_pier/`.
+
+![One segment of the docking pier](renders/docking_pier.png)
 
 ## Where the art goes
 

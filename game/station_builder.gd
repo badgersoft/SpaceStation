@@ -42,7 +42,59 @@ func build(p_world: SimWorld, p_layout: StationLayout, p_low_quality: bool) -> v
 	add_child(_solid)
 	for id: String in layout.spaces:
 		_build_space(id)
+	_build_pier()
 	refresh()
+
+
+# --- outside --------------------------------------------------------------------
+
+## The docking pier the berths hang off: one model laid end to end, running
+## out overhead from above the concourse window, every other segment turned
+## round so the joins do not repeat. Masts reach from it to the berths that are
+## not alongside, and floodlights under it light whatever is moored below.
+func _build_pier() -> void:
+	var p := layout.pier
+	if p.is_empty():
+		return
+	var start := Vector3(p.start[0], p.start[1], p.start[2])
+	var segment: float = p.segment
+	var deep := 0.0
+	var wide := 0.0
+	for i in int(p.count):
+		var piece := ShipBuilder.fit_model(p.model, segment)
+		if piece == null:
+			return
+		deep = (piece.get_meta("size") as Vector3).y
+		wide = (piece.get_meta("size") as Vector3).z
+		piece.position = start + Vector3(-segment * i, -deep * 0.5, 0)
+		if i % 2 == 1:
+			piece.rotation.y = PI
+			piece.position.x -= segment
+		add_child(piece)
+	for m: Dictionary in p.get("masts", []):
+		var rises: bool = float(m.to) > start.y
+		var from := start.y if rises else start.y - deep
+		var mast := ShipBuilder.fit_model(p.model, absf(float(m.to) - from))
+		if mast == null:
+			return
+		mast.rotation.z = -PI * 0.5 if rises else PI * 0.5
+		mast.position = Vector3(m.x, from, start.z)
+		add_child(mast)
+	var run: float = segment * int(p.count)
+	var lamps := int(run / float(p.get("lamp_pitch", run * 2.0)))
+	for i in lamps:
+		var lamp := OmniLight3D.new()
+		lamp.light_color = Color(1.0, 0.9, 0.75)
+		lamp.light_energy = 5.0
+		lamp.omni_range = 38.0
+		lamp.omni_attenuation = 1.3
+		lamp.shadow_enabled = false
+		# These light the pier and the ships, not the rooms behind the glass.
+		lamp.light_cull_mask = ShipBuilder.HULL_LAYER
+		# Out to one side then the other, so they light its flanks, not just its belly.
+		var side := 1.0 if i % 2 == 0 else -1.0
+		lamp.position = start + Vector3(-run * (i + 0.5) / lamps, -deep * 0.6, side * (wide * 0.5 + 5.0))
+		add_child(lamp)
 
 
 # --- structure ------------------------------------------------------------------

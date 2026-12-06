@@ -8,6 +8,7 @@ const DEFAULT_DOOR_W := 1.6
 var spaces: Dictionary = {}    # place id -> {rect, h, parent, door, door_w, walkway, window, open, colour}
 var links: Array = []
 var bays: Dictionary
+var pier: Dictionary
 var spawn: Vector2
 var door_height: float
 var _astar := AStar3D.new()
@@ -20,6 +21,7 @@ static func load_for(world: SimWorld) -> StationLayout:
 	var lay := StationLayout.new()
 	lay.links = raw.links
 	lay.bays = raw.bays
+	lay.pier = raw.get("pier", {})
 	lay.spawn = Vector2(raw.spawn[0], raw.spawn[1])
 	lay.door_height = raw.door_height
 	for id: String in raw.spaces:
