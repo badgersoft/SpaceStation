@@ -13,3 +13,6 @@ meshy_output/
 assets/ships/raw/*
 !assets/ships/raw/.gdignore
 __pycache__/
+# Art tools: `npm install --prefix tools/art/node` fetches the mesh reducer.
+node_modules/
+package-lock.json

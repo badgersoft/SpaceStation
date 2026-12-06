@@ -5,10 +5,14 @@ and an emission map.
 
 IN.glb is a single-material model whose mesh has already been reduced.
 --colour replaces the base colour map. --emission adds a map of the parts that
-give off light; --glow is how strongly they do.
+give off light; --glow is how strongly they do. The textures are written as
+files beside OUT.glb, which only names them: see split_textures.py.
 """
-import argparse, io, json, struct
+import argparse, io, json, os, struct, sys
 from PIL import Image
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from split_textures import split
 
 Image.MAX_IMAGE_PIXELS = None
 
@@ -71,6 +75,7 @@ def pack(src, out, colour=None, emission=None, glow=3.0, size=2048):
         o.write(struct.pack("<III", 0x46546C67, 2, 12 + 8 + len(js) + 8 + len(out_blob)))
         o.write(struct.pack("<II", len(js), 0x4E4F534A)); o.write(js)
         o.write(struct.pack("<II", len(out_blob), 0x004E4942)); o.write(out_blob)
+    split(out)
 
 
 if __name__ == "__main__":

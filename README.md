@@ -94,7 +94,7 @@ godot --path . res://tools/ship_gallery.tscn -- --out /path/to/folder --seed 1
 
 One hull has been through the whole pipeline: the Free Traders tramp freighter,
 generated in Meshy from the block-out's brief, then reduced on this side from
-2.1 million triangles to 107,000 with 2K textures (101 MB down to 8 MB).
+2.1 million triangles to 42,000 with 2K textures (101 MB down to 5 MB).
 
 ![The tramp freighter in four liveries](renders/tramp_liveries.png)
 
@@ -104,7 +104,7 @@ serves every owner and the weathering carries over. The files are in
 still draws block-outs.
 
 A second finished hull, the smuggler courier, went through the same steps: a
-single-seat dart in graphite and cyan, 437,000 triangles reduced to 52,000. Its
+single-seat dart in graphite and cyan, 437,000 triangles reduced to 24,000. Its
 cyan lines are also its emission map, so they give off light. The files are in
 `assets/ships/smuggler_courier/`.
 
@@ -129,7 +129,7 @@ godot --path . -- --seed 1 --shots /path/to/folder --dock nightpost
 
 The Opal Chase is one particular ship, not a type: an old gunship turned armed
 trader, 110 metres, flying with the Free Traders. Her model was supplied
-finished and reduced here from 2.9 million triangles to 102,000; the red cores
+finished and reduced here from 2.9 million triangles to 42,000; the red cores
 of her engines are her emission map.
 
 ![The Opal Chase](renders/opal_chase.png)
@@ -158,11 +158,30 @@ npx @gltf-transform/cli weld raw.glb welded.glb
 ```
 
 ```bash
-npx @gltf-transform/cli simplify welded.glb reduced.glb --ratio 0.05 --error 0.01
+npm install --prefix tools/art/node
+```
+
+```bash
+node tools/art/node/reduce.mjs welded.glb reduced.glb --tris 40000
 ```
 
 ```bash
 python3 tools/art/pack_glb.py reduced.glb assets/ships/NAME/NAME.glb
+```
+
+`reduce.mjs` weighs each vertex's normal as well as its position when it
+collapses edges. Plain simplification at these counts loses the bevels and
+smears highlights across flat panels; this keeps hard edges hard. The models
+in the game sit at 14,000 triangles for a person, 24,000 for the courier,
+27,000 for a pier segment and 42,000 for each large ship.
+
+`pack_glb.py` writes the textures as files beside the model, which then only
+names them. Godot unpacks textures embedded in a GLB into files next to it, so
+a model that carries its own is stored twice. For a GLB that already has them
+inside:
+
+```bash
+python3 tools/art/split_textures.py assets/ships/NAME/NAME.glb
 ```
 
 For a model with painted light lines, make an emission map from them and pack
@@ -240,7 +259,7 @@ godot --headless --path . --script res://tests/run_tests.gd
 | `tools/model_shots.gd` | Renders any GLB from four angles, optionally in a livery |
 | `tools/people_shots.gd` | Renders the base worker as each species in each gait |
 | `assets/people/` | The rigged base worker and its clips |
-| `tools/art/` | Texture and livery scripts for Meshy models, and the station's metal textures |
+| `tools/art/` | Mesh reduction, texture and livery scripts for finished models, and the station's metal textures |
 | `assets/ships/` | Finished ship models |
 | `assets/station/` | The station's metal textures and the docking pier |
 | `tests/run_tests.gd` | Headless tests |
