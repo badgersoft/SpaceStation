@@ -85,6 +85,44 @@ Render this sheet, and one image per hull, with:
 godot --path . res://tools/ship_gallery.tscn -- --out /path/to/folder --seed 1
 ```
 
+### The first finished hull
+
+One hull has been through the whole pipeline: the Free Traders tramp freighter,
+generated in Meshy from the block-out's brief, then reduced on this side from
+2.1 million triangles to 107,000 with 2K textures (101 MB down to 8 MB).
+
+![The tramp freighter in four liveries](renders/tramp_liveries.png)
+
+The three other liveries are repaints of the same colour texture, so one mesh
+serves every owner and the weathering carries over. The files are in
+`assets/ships/tramp_freighter/`. It is not berthed in the game yet; the dock
+still draws block-outs.
+
+To do the same for another Meshy model:
+
+```bash
+npx @gltf-transform/cli weld raw.glb welded.glb
+```
+
+```bash
+npx @gltf-transform/cli simplify welded.glb reduced.glb --ratio 0.05 --error 0.01
+```
+
+```bash
+python3 tools/art/pack_glb.py reduced.glb colour.png assets/ships/NAME/NAME.glb
+```
+
+```bash
+python3 tools/art/livery.py colour.png assets/ships/NAME
+```
+
+`livery.py` is tuned to the freighter's three paint colours; another model
+needs its own hue bands. Look at any model, with or without a livery, with:
+
+```bash
+godot --path . --script res://tools/model_shots.gd -- MODEL.glb OUT_DIR [LIVERY.jpg]
+```
+
 ## Run it without graphics
 
 The simulation has no dependency on the scene tree, so it runs headless. Import
@@ -135,6 +173,9 @@ godot --headless --path . --script res://tests/run_tests.gd
 | `game/` | The 3D layer: station geometry, avatars, first-person visitor, HUD, ship hulls |
 | `tools/run_sim.gd` | Headless runner |
 | `tools/ship_gallery.tscn` | Renders one ship of every hull type |
+| `tools/model_shots.gd` | Renders any GLB from four angles, optionally in a livery |
+| `tools/art/` | Texture and livery scripts for Meshy models |
+| `assets/ships/` | Finished ship models |
 | `tests/run_tests.gd` | Headless tests |
 
 The rule that holds it together: **the simulation decides what is true, and

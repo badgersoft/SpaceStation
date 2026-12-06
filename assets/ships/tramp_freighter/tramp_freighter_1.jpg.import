@@ -2,16 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://44qurpafdb07"
-path="res://.godot/imported/long_walk.png-b507c76fc7157d981caaa73cc2187822.ctex"
+uid="uid://cxutwvdynh3li"
+path="res://.godot/imported/tramp_freighter_1.jpg-1631b5a98b10c0850c1b1cea7e51553b.ctex"
 metadata={
 "vram_texture": false
+}
+generator_parameters={
+"md5": "032226f67db58e2b329704a5244ac5dd"
 }
 
 [deps]
 
-source_file="res://renders/long_walk.png"
-dest_files=["res://.godot/imported/long_walk.png-b507c76fc7157d981caaa73cc2187822.ctex"]
+source_file="res://assets/ships/tramp_freighter/tramp_freighter_1.jpg"
+dest_files=["res://.godot/imported/tramp_freighter_1.jpg-1631b5a98b10c0850c1b1cea7e51553b.ctex"]
 
 [params]
 
@@ -23,7 +26,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

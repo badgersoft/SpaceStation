@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bs6r47ouxyt7q"
-path="res://.godot/imported/concourse.png-c3d0da763b9f95efb5ab1de64d91b0eb.ctex"
+uid="uid://emwolaf0uuk8"
+path="res://.godot/imported/livery_compact.jpg-3d6a212d41d145d7826717c2435434c9.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://renders/concourse.png"
-dest_files=["res://.godot/imported/concourse.png-c3d0da763b9f95efb5ab1de64d91b0eb.ctex"]
+source_file="res://assets/ships/tramp_freighter/livery_compact.jpg"
+dest_files=["res://.godot/imported/livery_compact.jpg-3d6a212d41d145d7826717c2435434c9.ctex"]
 
 [params]
 

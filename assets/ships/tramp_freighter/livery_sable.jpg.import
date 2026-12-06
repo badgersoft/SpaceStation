@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bya8ak7owq404"
-path="res://.godot/imported/inspector.png-8424acb3b32117f0641daad124e4f861.ctex"
+uid="uid://yrknt8y0dhgs"
+path="res://.godot/imported/livery_sable.jpg-e4dee4149c3e33ec7e9afba5bf202959.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://renders/inspector.png"
-dest_files=["res://.godot/imported/inspector.png-8424acb3b32117f0641daad124e4f861.ctex"]
+source_file="res://assets/ships/tramp_freighter/livery_sable.jpg"
+dest_files=["res://.godot/imported/livery_sable.jpg-e4dee4149c3e33ec7e9afba5bf202959.ctex"]
 
 [params]
 
