@@ -69,4 +69,11 @@ func set_state(s: String) -> void:
 
 ## Stable 0..1 value from text. Does not touch the simulation stream.
 static func hash01(text: String) -> float:
-	return float(text.hash() % 100003) / 100003.0
+	# String.hash() barely moves when only the last characters change, so the
+	# bits are stirred before use. Without this, "pod 1" and "pod 2" land on
+	# almost the same value.
+	var h := text.hash()
+	h = ((h ^ (h >> 16)) * 0x45d9f3b) & 0xFFFFFFFF
+	h = ((h ^ (h >> 16)) * 0x45d9f3b) & 0xFFFFFFFF
+	h = h ^ (h >> 16)
+	return float(h) / 4294967296.0

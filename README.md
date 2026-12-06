@@ -70,6 +70,21 @@ and `SECONDS_PER_TICK` in `game/main.gd`.
 
 ![Arrivals Concourse](renders/concourse.png)
 
+## The ships
+
+Eight hull types across six factions. Each is a block-out: primitives arranged
+to fix the silhouette, proportions, and where engines, windows and fittings go.
+No two ships are the same, because length, engine count, cargo, fittings and
+wear are rolled per ship.
+
+![One ship of each hull type](renders/ships.png)
+
+Render this sheet, and one image per hull, with:
+
+```bash
+godot --path . res://tools/ship_gallery.tscn -- --out /path/to/folder --seed 1
+```
+
 ## Run it without graphics
 
 The simulation has no dependency on the scene tree, so it runs headless. Import
@@ -119,6 +134,7 @@ godot --headless --path . --script res://tests/run_tests.gd
 | `narration/` | Turns events into words. Offline templates, plus an optional online rewriter |
 | `game/` | The 3D layer: station geometry, avatars, first-person visitor, HUD, ship hulls |
 | `tools/run_sim.gd` | Headless runner |
+| `tools/ship_gallery.tscn` | Renders one ship of every hull type |
 | `tests/run_tests.gd` | Headless tests |
 
 The rule that holds it together: **the simulation decides what is true, and
@@ -163,8 +179,9 @@ of your own that adds the key and forwards the request.
 - **People.** `game/npc_avatar.gd` draws a capsule per person, sized and tinted
   by species. Swap in rigged models on a shared skeleton per species; the
   walking and placing code does not change.
-- **Ships.** `game/ship_builder.gd` assembles a hull from each ship's spec. The
-  same spec, plus the faction's `style` line in `data/ships.json`, is the brief
-  for a Meshy prompt.
+- **Ships.** `game/ship_builder.gd` assembles a block-out hull from each
+  ship's spec, with one function per hull type. The block-out, the spec and the
+  faction's `style` line in `data/ships.json` together are the brief for a
+  Meshy model of that hull type.
 - **Objects.** Every possession in a home is a simulation item with a `kind` and
   a `name`. Map kinds to models and they appear where the story put them.

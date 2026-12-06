@@ -84,7 +84,9 @@ static func _unique_name(w: SimWorld, fac: Dictionary) -> String:
 ## The design brief for one hull. The greybox builder reads it today; the same
 ## fields are what a Meshy prompt or a kitbash generator would be driven from.
 static func _spec(w: SimWorld, fac: Dictionary, cls: Dictionary) -> Dictionary:
-	var palette: Array = w.rng.shuffled(fac.palette)
+	# Hull, trim and lamp colour, in the faction's order, so a fleet reads as
+	# one fleet. Ships differ by hull type, size, fittings and wear instead.
+	var palette: Array = fac.palette.duplicate()
 	var modules: Array = []
 	for m in w.rng.shuffled(w.data.ships.modules).slice(0, w.rng.range_i(1, 3)):
 		modules.append(m)
