@@ -1,9 +1,9 @@
 """Write a game-sized GLB: 2K JPEG textures and, optionally, another colour map.
 
-    python3 tools/art/pack_glb.py IN.glb COLOUR_TEXTURE OUT.glb
+    python3 tools/art/pack_glb.py IN.glb OUT.glb [COLOUR_TEXTURE]
 
 IN.glb is a single-material model whose mesh has already been reduced.
-COLOUR_TEXTURE replaces the base colour map; pass the model's own to keep it.
+COLOUR_TEXTURE, if given, replaces the base colour map.
 """
 import io, json, struct, sys
 from PIL import Image
@@ -11,7 +11,7 @@ from PIL import Image
 Image.MAX_IMAGE_PIXELS = None
 
 
-def pack(src, base_path, out, size=2048):
+def pack(src, out, base_path=None, size=2048):
     f = open(src, "rb"); f.read(12)
     clen, _ = struct.unpack("<II", f.read(8)); j = json.loads(f.read(clen))
     blen, _ = struct.unpack("<II", f.read(8)); blob = f.read(blen)
@@ -27,7 +27,8 @@ def pack(src, base_path, out, size=2048):
         data = blob[bv.get("byteOffset", 0): bv.get("byteOffset", 0) + bv["byteLength"]]
         if vi in image_views:
             idx = image_views[vi]
-            img = Image.open(base_path if role[idx] == "base" else io.BytesIO(data)).convert("RGB")
+            swap = base_path is not None and role[idx] == "base"
+            img = Image.open(base_path if swap else io.BytesIO(data)).convert("RGB")
             img = img.resize((size, size), Image.LANCZOS)
             buf = io.BytesIO()
             img.save(buf, "JPEG", quality=95 if role[idx] == "normal" else 90, subsampling=0 if role[idx] == "normal" else 2)
@@ -53,4 +54,4 @@ def pack(src, base_path, out, size=2048):
 
 
 if __name__ == "__main__":
-    pack(sys.argv[1], sys.argv[2], sys.argv[3])
+    pack(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)

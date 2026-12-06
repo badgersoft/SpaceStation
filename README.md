@@ -85,7 +85,7 @@ Render this sheet, and one image per hull, with:
 godot --path . res://tools/ship_gallery.tscn -- --out /path/to/folder --seed 1
 ```
 
-### The first finished hull
+### Finished hulls
 
 One hull has been through the whole pipeline: the Free Traders tramp freighter,
 generated in Meshy from the block-out's brief, then reduced on this side from
@@ -98,6 +98,13 @@ serves every owner and the weathering carries over. The files are in
 `assets/ships/tramp_freighter/`. It is not berthed in the game yet; the dock
 still draws block-outs.
 
+A second finished hull, the smuggler courier, went through the same steps: a
+single-seat dart in graphite and cyan, 437,000 triangles reduced to 52,000. It
+is in `assets/ships/smuggler_courier/` and has no faction or hull type in the
+simulation yet.
+
+![The smuggler courier](renders/smuggler_courier.png)
+
 To do the same for another Meshy model:
 
 ```bash
@@ -109,7 +116,7 @@ npx @gltf-transform/cli simplify welded.glb reduced.glb --ratio 0.05 --error 0.0
 ```
 
 ```bash
-python3 tools/art/pack_glb.py reduced.glb colour.png assets/ships/NAME/NAME.glb
+python3 tools/art/pack_glb.py reduced.glb assets/ships/NAME/NAME.glb
 ```
 
 ```bash
