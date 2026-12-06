@@ -3,10 +3,16 @@ extends Node3D
 ## Builds the walkable station from the floor plan and keeps its lights, door
 ## signs, clue markers and room contents in step with the simulation.
 ##
-## Everything here is greybox: plain boxes with the right proportions, lit the
-## way the final art will be lit. Each box is where a Meshy model goes later.
+## The structure is boxes with the right proportions, clad in plate metal and
+## lit the way the final art will be lit. The furniture is still greybox: each
+## of those boxes is where a model goes later.
 
 const WALL := 0.3
+## Tiling metal textures, made by tools/art/metal_textures.py.
+const METAL := "res://assets/station/materials/"
+## Metres between the structural ribs on a wall and the beams under a ceiling.
+const RIB_PITCH := 3.2
+const BEAM_PITCH := 4.0
 const INTERACT_LAYER := 2
 
 var world: SimWorld
@@ -42,15 +48,15 @@ func build(p_world: SimWorld, p_layout: StationLayout, p_low_quality: bool) -> v
 # --- structure ------------------------------------------------------------------
 
 func _materials() -> void:
-	# Without screen-space reflections a polished floor has nothing to show, so
-	# the low tier gets a matte one that takes the light instead.
+	# Plate metal throughout. Without screen-space reflections a dark polished
+	# floor has little to show, so the low tier's is lighter and less of a mirror.
 	if low_quality:
-		_mat_floor = _mat(Color(0.16, 0.165, 0.19), 0.7, 0.0)
+		_mat_floor = _metal("floor", 2.0, Color(1.5, 1.5, 1.5), 0.6)
 	else:
-		_mat_floor = _mat(Color(0.07, 0.075, 0.09), 0.2, 0.6)
-	_mat_wall = _mat(Color(0.2, 0.215, 0.25), 0.7, 0.2)
-	_mat_ceiling = _mat(Color(0.06, 0.065, 0.08), 0.9, 0.1)
-	_mat_prop = _mat(Color(0.26, 0.28, 0.33), 0.5, 0.4)
+		_mat_floor = _metal("floor", 2.0, Color(0.8, 0.8, 0.8), 0.9)
+	_mat_wall = _metal("wall", 2.4, Color(0.9, 0.9, 0.9), 0.75)
+	_mat_ceiling = _metal("ceiling", 2.0, Color(0.8, 0.8, 0.8), 0.7)
+	_mat_prop = _metal("trim", 1.0, Color(0.6, 0.62, 0.68), 0.85)
 	_mat_glass = _mat(Color(0.5, 0.75, 1.0, 0.08), 0.05, 0.0)
 	_mat_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 
@@ -60,6 +66,32 @@ func _mat(colour: Color, roughness: float, metallic: float) -> StandardMaterial3
 	m.albedo_color = colour
 	m.roughness = roughness
 	m.metallic = metallic
+	return m
+
+
+## A tiling metal from its three maps. It is laid on by world position, one
+## tile every `tile` metres, so panels line up across boxes of any size.
+## `metallic` below 1 keeps some of the paint-like body colour, which is what
+## the room lights fall on.
+func _metal(texture: String, tile: float, tint: Color, metallic: float) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = tint
+	m.albedo_texture = load(METAL + texture + "_albedo.png")
+	m.normal_enabled = true
+	m.normal_texture = load(METAL + texture + "_normal.png")
+	var surface: Texture2D = load(METAL + texture + "_orm.png")
+	m.ao_enabled = true
+	m.ao_texture = surface
+	m.ao_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
+	m.roughness_texture = surface
+	m.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	m.metallic = metallic
+	m.metallic_texture = surface
+	m.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+	m.uv1_triplanar = true
+	m.uv1_world_triplanar = true
+	m.uv1_triplanar_sharpness = 8.0
+	m.uv1_scale = Vector3.ONE / tile
 	return m
 
 
@@ -102,6 +134,16 @@ func _build_space(id: String) -> void:
 			cursor = maxf(cursor, g.to)
 		if cursor < span.y:
 			_wall(r, side, cursor, span.y, 0.0, h, colour)
+
+	# Beams under the ceiling, across the short way.
+	var along_x := r.size.x >= r.size.y
+	var beams := int((r.size.x if along_x else r.size.y) / BEAM_PITCH)
+	for i in range(1, beams):
+		var t := float(i) / beams
+		if along_x:
+			_box(Vector3(0.28, 0.3, r.size.y), Vector3(r.position.x + r.size.x * t, h - 0.15, c.y), _mat_prop, false)
+		else:
+			_box(Vector3(r.size.x, 0.3, 0.28), Vector3(c.x, h - 0.15, r.position.y + r.size.y * t), _mat_prop, false)
 
 	_light(id, r, h, colour)
 	if s.has("parent"):
@@ -164,6 +206,15 @@ func _wall(r: Rect2, side: String, from: float, to: float, y0: float, y1: float,
 		size = Vector3(length, y1 - y0, WALL)
 		pos = Vector3(mid, y, r.position.y if side == "s" else r.end.y)
 	_box(size, pos, _mat_wall, true)
+	# Structural ribs standing proud of the plating, on both faces.
+	if y0 == 0.0:
+		var ribs := int((to - from) / RIB_PITCH)
+		for i in ribs:
+			var at := from + (to - from) * (i + 0.5) / ribs
+			if side in ["w", "e"]:
+				_box(Vector3(WALL + 0.16, y1, 0.2), Vector3(pos.x, y1 * 0.5, at), _mat_prop, false)
+			else:
+				_box(Vector3(0.2, y1, WALL + 0.16), Vector3(at, y1 * 0.5, pos.z), _mat_prop, false)
 	# A line of light where wall meets ceiling: the cheapest neon there is.
 	if y1 - y0 > 1.0 or y0 > 0.0:
 		var strip := size
@@ -261,6 +312,17 @@ func _door_dressing(id: String, s: Dictionary, colour: Color) -> void:
 	name_sign.position = Vector3(door.x + outward.x * 0.22, layout.door_height + 0.35, door.y + outward.y * 0.22)
 	name_sign.rotation.y = facing
 	add_child(name_sign)
+
+	# A steel frame round the doorway.
+	var door_half: float = s.get("door_w", StationLayout.DEFAULT_DOOR_W) * 0.5
+	var across := Vector2(-outward.y, outward.x)
+	var deep := WALL + 0.24
+	for flip: float in [-1.0, 1.0]:
+		var jamb: Vector2 = door + across * (door_half + 0.07) * flip
+		var jamb_size := Vector3(0.14, layout.door_height, deep) if across.x != 0.0 else Vector3(deep, layout.door_height, 0.14)
+		_box(jamb_size, Vector3(jamb.x, layout.door_height * 0.5, jamb.y), _mat_prop, false)
+	var lintel := Vector3(door_half * 2.0 + 0.28, 0.16, deep) if across.x != 0.0 else Vector3(deep, 0.16, door_half * 2.0 + 0.28)
+	_box(lintel, Vector3(door.x, layout.door_height + 0.08, door.y), _mat_prop, false)
 
 	var notice := Label3D.new()
 	notice.font_size = 44

@@ -27,11 +27,24 @@ float stars(vec3 dir, float density, float cutoff) {
 	return step(cutoff, h) * smoothstep(0.35, 0.0, d) * (0.5 + 0.5 * hash(cell + 7.0));
 }
 
-void sky() {
-	vec3 d = normalize(EYEDIR);
+vec3 space(vec3 d) {
 	float s = stars(d, 90.0, 0.985) + stars(d, 160.0, 0.99) * 0.7 + stars(d, 260.0, 0.992) * 0.45;
 	float band = smoothstep(0.55, 0.0, abs(d.y * 0.8 + d.x * 0.35 + 0.1));
 	float cloud = noise(d * 3.0) * 0.6 + noise(d * 7.0) * 0.3 + noise(d * 15.0) * 0.1;
 	vec3 neb = mix(nebula_b, nebula_a, noise(d * 2.0 + 4.0)) * band * cloud * 1.6;
-	COLOR = neb + vec3(s) * mix(vec3(0.8, 0.9, 1.0), vec3(1.0, 0.85, 0.7), hash(floor(d * 90.0)));
+	return neb + vec3(s) * mix(vec3(0.8, 0.9, 1.0), vec3(1.0, 0.85, 0.7), hash(floor(d * 90.0)));
+}
+
+void sky() {
+	vec3 d = normalize(EYEDIR);
+	if (AT_CUBEMAP_PASS) {
+		// What polished metal reflects. Stars alone would leave it black, so the
+		// reflection is a soft glow instead, brightest overhead, as if from the
+		// station's own lighting, with a warmer patch to one side.
+		vec3 glow = mix(vec3(0.02, 0.025, 0.035), vec3(0.20, 0.25, 0.34), smoothstep(-0.3, 0.7, d.y));
+		glow += vec3(0.16, 0.11, 0.07) * smoothstep(0.55, 1.0, dot(d, normalize(vec3(0.6, 0.35, 0.7))));
+		COLOR = glow;
+	} else {
+		COLOR = space(d);
+	}
 }
