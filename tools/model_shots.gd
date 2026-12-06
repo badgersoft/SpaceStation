@@ -1,10 +1,11 @@
 extends SceneTree
 ## Loads a GLB and saves renders of it from four angles.
 ##
-##   godot --path . --script res://tools/model_shots.gd -- MODEL.glb OUT_DIR [COLOUR_TEXTURE]
+##   godot --path . --script res://tools/model_shots.gd -- MODEL.glb OUT_DIR [COLOUR_TEXTURE] [--night]
 ##
 ## COLOUR_TEXTURE, if given, replaces the model's colour map: this is how a
-## livery is tried on. Needs a display: it draws real frames.
+## livery is tried on. --night dims the lights and turns bloom on, to show
+## what glows. Needs a display: it draws real frames.
 
 const VIEWS := {
 	"quarter_a": Vector3(-0.75, 0.3, 0.6),
@@ -15,7 +16,9 @@ const VIEWS := {
 
 
 func _initialize() -> void:
-	var args := OS.get_cmdline_user_args()
+	var args := Array(OS.get_cmdline_user_args())
+	var night := args.has("--night")
+	args.erase("--night")
 	if args.size() < 2:
 		push_error("usage: -- MODEL.glb OUT_DIR [COLOUR_TEXTURE]")
 		quit(1)
@@ -62,20 +65,20 @@ func _initialize() -> void:
 
 	var env := Quality.environment(true)
 	env.fog_enabled = false
-	env.glow_enabled = false
+	env.glow_enabled = night
 	env.ambient_light_color = Color(0.34, 0.4, 0.52)
-	env.ambient_light_energy = 0.7
+	env.ambient_light_energy = 0.25 if night else 0.7
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	root.add_child(world_env)
 	var key := DirectionalLight3D.new()
 	key.light_color = Color(1.0, 0.96, 0.9)
-	key.light_energy = 2.2
+	key.light_energy = 0.5 if night else 2.2
 	key.shadow_enabled = true
 	root.add_child(key)
 	var rim := DirectionalLight3D.new()
 	rim.light_color = Color(0.45, 0.6, 1.0)
-	rim.light_energy = 0.9
+	rim.light_energy = 0.5 if night else 0.9
 	root.add_child(rim)
 	var camera := Camera3D.new()
 	camera.fov = 30.0

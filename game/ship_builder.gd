@@ -1,14 +1,23 @@
 class_name ShipBuilder
 ## Assembles a hull from a ship's design spec.
 ##
-## These are block-outs: primitives arranged so that each hull type has its own
+## Most are block-outs: primitives arranged so that each hull type has its own
 ## silhouette and each faction its own colours and habits. They settle the
 ## proportions, where the engines and windows go, and what makes one faction
 ## read differently from another at a distance. The spec (hull type, length,
 ## engines, pods, modules, palette, wear) and the faction's style line are the
-## brief the finished models are made from.
+## brief the finished models are made from. A hull type listed in MODELS has
+## its finished model, which is used in place of a block-out.
 ##
 ## A ship lies along -X: nose at the origin, tail at -length.
+
+## Every hull type the builder knows. Anything else gets a box freighter.
+const HULLS := ["spine_hauler", "box_freighter", "liner", "yacht", "cutter", "tramp", "pilgrim", "salvage_rig", "courier"]
+
+## Finished models, by hull type. Each is modelled nose towards -X.
+const MODELS := {
+	"courier": "res://assets/ships/smuggler_courier/smuggler_courier.glb",
+}
 
 ## Hulls sit on their own render layer so the distant sun can light them
 ## without washing through the station's walls.
@@ -28,35 +37,84 @@ static func build(ship: SimShip, length_scale: float) -> Node3D:
 	var root := Node3D.new()
 	root.name = ship.name
 	var k := Kit.new(root, ship.spec, float(ship.spec.length) * length_scale)
-	var mounts: Dictionary
-	match str(ship.spec.hull):
-		"spine_hauler":
-			mounts = _spine_hauler(k)
-		"liner":
-			mounts = _liner(k)
-		"yacht":
-			mounts = _yacht(k)
-		"cutter":
-			mounts = _cutter(k)
-		"tramp":
-			mounts = _tramp(k)
-		"pilgrim":
-			mounts = _pilgrim(k)
-		"salvage_rig":
-			mounts = _salvage_rig(k)
-		_:
-			mounts = _box_freighter(k)
-	_engines(k, mounts)
-	_modules(k, mounts)
+	var hull := str(ship.spec.hull)
+	if not (MODELS.has(hull) and _model(k, MODELS[hull])):
+		var mounts: Dictionary
+		match hull:
+			"spine_hauler":
+				mounts = _spine_hauler(k)
+			"liner":
+				mounts = _liner(k)
+			"yacht":
+				mounts = _yacht(k)
+			"cutter":
+				mounts = _cutter(k)
+			"tramp":
+				mounts = _tramp(k)
+			"pilgrim":
+				mounts = _pilgrim(k)
+			"salvage_rig":
+				mounts = _salvage_rig(k)
+			_:
+				mounts = _box_freighter(k)
+		_engines(k, mounts)
+		_modules(k, mounts)
 
 	# A docking light at the nose, so each berth glows its faction's colour.
+	# Small craft sit close under the windows and carry a smaller lamp.
 	var light := OmniLight3D.new()
 	light.light_color = k.lamp
-	light.light_energy = 3.0
-	light.omni_range = 30.0
+	light.light_energy = 3.0 * clampf(k.length / 40.0, 0.3, 1.0)
+	light.omni_range = clampf(k.length * 0.75, 12.0, 30.0)
 	light.position = Vector3(2.0, k.length * 0.1, 0)
 	root.add_child(light)
 	return root
+
+
+# --- finished models --------------------------------------------------------------
+
+## Fits a finished model to the ship's length. False if it could not be loaded,
+## in which case the caller falls back to a block-out.
+static func _model(k: Kit, path: String) -> bool:
+	var scene := load(path) as PackedScene
+	if scene == null:
+		push_warning("ship model missing: %s" % path)
+		return false
+	var model := scene.instantiate() as Node3D
+	var first := true
+	var box := AABB()
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var part := node as MeshInstance3D
+		var to_model := Transform3D.IDENTITY
+		var up: Node = part
+		while up != model:
+			to_model = (up as Node3D).transform * to_model
+			up = up.get_parent()
+		var part_box := to_model * part.get_aabb()
+		box = part_box if first else box.merge(part_box)
+		first = false
+
+		part.layers = HULL_LAYER
+		for i in part.mesh.get_surface_count():
+			var paint := part.mesh.surface_get_material(i).duplicate() as BaseMaterial3D
+			if paint == null:
+				continue
+			# Station fog is for the station; a tired ship's running lights are dimmer.
+			paint.disable_fog = true
+			paint.emission_energy_multiplier *= lerpf(1.0, 0.45, k.wear)
+			part.set_surface_override_material(i, paint)
+	if first or box.size.x <= 0.0:
+		model.free()
+		return false
+
+	# Turn it round to face +X, scale it to length, and put its nose on the origin.
+	var s := k.length / box.size.x
+	var centre := box.get_center()
+	model.transform = Transform3D(
+		Basis(Vector3.UP, PI).scaled(Vector3.ONE * s),
+		Vector3(s * box.position.x, -s * centre.y, s * centre.z))
+	k.root.add_child(model)
+	return true
 
 
 # --- hull types -----------------------------------------------------------------

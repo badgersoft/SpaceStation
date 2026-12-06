@@ -6,8 +6,8 @@ extends Node3D
 ## Writes one image per hull, plus lineup.png with all of them. Needs a
 ## display: it draws real frames.
 
-const HULLS := ["spine_hauler", "box_freighter", "liner", "yacht", "cutter", "tramp", "pilgrim", "salvage_rig"]
 const LENGTH_SCALE := 0.4
+const COLUMNS := 3
 
 var _camera: Camera3D
 var _title: Label
@@ -25,12 +25,12 @@ func _ready() -> void:
 		var ship := SimShips.generate(world, 0)
 		if not found.has(ship.spec.hull):
 			found[ship.spec.hull] = ship
-		if found.size() == HULLS.size():
+		if found.size() == ShipBuilder.HULLS.size():
 			break
 
 	_stage()
 	var shots: Array[Image] = []
-	for hull: String in HULLS:
+	for hull: String in ShipBuilder.HULLS:
 		if not found.has(hull):
 			continue
 		var ship: SimShip = found[hull]
@@ -53,11 +53,11 @@ func _ready() -> void:
 
 	if not shots.is_empty():
 		var cell := shots[0].get_size() * 3 / 4
-		var sheet := Image.create(cell.x * 2, cell.y * ceili(shots.size() / 2.0), false, shots[0].get_format())
+		var sheet := Image.create(cell.x * COLUMNS, cell.y * ceili(shots.size() / float(COLUMNS)), false, shots[0].get_format())
 		for i in shots.size():
 			var small := shots[i].duplicate() as Image
 			small.resize(cell.x, cell.y, Image.INTERPOLATE_LANCZOS)
-			sheet.blit_rect(small, Rect2i(Vector2i.ZERO, cell), Vector2i((i % 2) * cell.x, (i / 2) * cell.y))
+			sheet.blit_rect(small, Rect2i(Vector2i.ZERO, cell), Vector2i((i % COLUMNS) * cell.x, (i / COLUMNS) * cell.y))
 		sheet.save_png("%s/lineup.png" % out)
 		print("saved lineup")
 	get_tree().quit()
@@ -108,9 +108,10 @@ func _frame(ship: SimShip) -> void:
 	var target := Vector3(-length * 0.5, 0, 0)
 	_camera.look_at_from_position(target + Vector3(0.62, 0.3, 0.85).normalized() * length * 1.22, target)
 	_title.text = ship.name
-	_detail.text = "%s  ·  %s (%s hull)  ·  %d m  ·  %d engines\nFitted: %s\n%s" % [
+	var fitted := "" if ship.spec.modules.is_empty() else "Fitted: %s\n" % ", ".join(PackedStringArray(ship.spec.modules))
+	_detail.text = "%s  ·  %s (%s hull)  ·  %d m  ·  %d engines\n%s%s" % [
 		ship.faction_name, ship.cls, str(ship.spec.hull).replace("_", " "), int(ship.spec.length), int(ship.spec.engines),
-		", ".join(PackedStringArray(ship.spec.modules)), str(ship.spec.style)]
+		fitted, str(ship.spec.style)]
 
 
 func _args() -> Dictionary:

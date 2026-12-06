@@ -62,9 +62,11 @@ and `SECONDS_PER_TICK` in `game/main.gd`.
 - **Homes.** People furnish their own lives. Unpaid notices pile up for someone
   in debt; a gift from an ex gets turned to the wall; a unit is stripped when its
   tenant leaves the station, with one thing left behind.
-- **Ships.** Six factions, each with a design language. Every ship gets a hull
+- **Ships.** Seven factions, each with a design language. Every ship gets a hull
   spec (type, length, engines, pods, modules, colours, wear) and a cargo that
   restocks the shops. Residents sometimes leave on one, and newcomers arrive.
+  The Night Post, couriers who are really smugglers, will not dock while a
+  Compact patrol cutter is alongside, and slip away early if one comes in.
 - **The sifter.** Reads back over the event log and names the stories in it:
   feuds, betrayals, unrequited hopes, debt spirals.
 
@@ -72,10 +74,11 @@ and `SECONDS_PER_TICK` in `game/main.gd`.
 
 ## The ships
 
-Eight hull types across six factions. Each is a block-out: primitives arranged
-to fix the silhouette, proportions, and where engines, windows and fittings go.
-No two ships are the same, because length, engine count, cargo, fittings and
-wear are rolled per ship.
+Nine hull types across seven factions. Eight are block-outs: primitives
+arranged to fix the silhouette, proportions, and where engines, windows and
+fittings go. The ninth, the Night Post courier, is a finished model. No two
+ships are the same, because length, engine count, cargo, fittings and wear are
+rolled per ship.
 
 ![One ship of each hull type](renders/ships.png)
 
@@ -99,11 +102,26 @@ serves every owner and the weathering carries over. The files are in
 still draws block-outs.
 
 A second finished hull, the smuggler courier, went through the same steps: a
-single-seat dart in graphite and cyan, 437,000 triangles reduced to 52,000. It
-is in `assets/ships/smuggler_courier/` and has no faction or hull type in the
-simulation yet.
+single-seat dart in graphite and cyan, 437,000 triangles reduced to 52,000. Its
+cyan lines are also its emission map, so they give off light. The files are in
+`assets/ships/smuggler_courier/`.
 
-![The smuggler courier](renders/smuggler_courier.png)
+![The smuggler courier, lit and in the dark](renders/smuggler_courier.png)
+
+This one is in the game. It is the `courier` hull of the Night Post faction:
+`ShipBuilder.MODELS` maps a hull type to its finished model, and the builder
+scales the model to the ship's length in place of a block-out. A tired ship's
+lines glow dimmer. At 16 to 22 metres a courier would be a speck out at the
+main berths, so craft under 30 metres take a pad close under the concourse
+window instead (`bays.pads` in `data/layout.json`), at full size.
+
+![A Night Post courier on the pad outside the concourse](renders/courier_at_dock.png)
+
+To see a faction's ship from the concourse without waiting for one:
+
+```bash
+godot --path . -- --seed 1 --shots /path/to/folder --dock nightpost
+```
 
 To do the same for another Meshy model:
 
@@ -119,6 +137,17 @@ npx @gltf-transform/cli simplify welded.glb reduced.glb --ratio 0.05 --error 0.0
 python3 tools/art/pack_glb.py reduced.glb assets/ships/NAME/NAME.glb
 ```
 
+For a model with painted light lines, make an emission map from them and pack
+it in (`--hue` picks the paint colour, `--glow` how strongly it shines):
+
+```bash
+python3 tools/art/emission.py colour.png emission.png --hue 182
+```
+
+```bash
+python3 tools/art/pack_glb.py reduced.glb assets/ships/NAME/NAME.glb --emission emission.png --glow 3.5
+```
+
 ```bash
 python3 tools/art/livery.py colour.png assets/ships/NAME
 ```
@@ -127,7 +156,7 @@ python3 tools/art/livery.py colour.png assets/ships/NAME
 needs its own hue bands. Look at any model, with or without a livery, with:
 
 ```bash
-godot --path . --script res://tools/model_shots.gd -- MODEL.glb OUT_DIR [LIVERY.jpg]
+godot --path . --script res://tools/model_shots.gd -- MODEL.glb OUT_DIR [LIVERY.jpg] [--night]
 ```
 
 ## Run it without graphics
@@ -230,6 +259,7 @@ of your own that adds the key and forwards the request.
 - **Ships.** `game/ship_builder.gd` assembles a block-out hull from each
   ship's spec, with one function per hull type. The block-out, the spec and the
   faction's `style` line in `data/ships.json` together are the brief for a
-  Meshy model of that hull type.
+  Meshy model of that hull type. Once a hull has its model, add it to
+  `ShipBuilder.MODELS` and the block-out is no longer drawn.
 - **Objects.** Every possession in a home is a simulation item with a `kind` and
   a `name`. Map kinds to models and they appear where the story put them.

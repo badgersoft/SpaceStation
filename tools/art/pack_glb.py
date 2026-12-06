@@ -1,17 +1,25 @@
-"""Write a game-sized GLB: 2K JPEG textures and, optionally, another colour map.
+"""Write a game-sized GLB: 2K JPEG textures, and optionally another colour map
+and an emission map.
 
-    python3 tools/art/pack_glb.py IN.glb OUT.glb [COLOUR_TEXTURE]
+    python3 tools/art/pack_glb.py IN.glb OUT.glb [--colour TEXTURE] [--emission TEXTURE] [--glow 3.0]
 
 IN.glb is a single-material model whose mesh has already been reduced.
-COLOUR_TEXTURE, if given, replaces the base colour map.
+--colour replaces the base colour map. --emission adds a map of the parts that
+give off light; --glow is how strongly they do.
 """
-import io, json, struct, sys
+import argparse, io, json, struct
 from PIL import Image
 
 Image.MAX_IMAGE_PIXELS = None
 
 
-def pack(src, out, base_path=None, size=2048):
+def _jpeg(img, size, quality, subsampling):
+    buf = io.BytesIO()
+    img.convert("RGB").resize((size, size), Image.LANCZOS).save(buf, "JPEG", quality=quality, subsampling=subsampling)
+    return buf.getvalue()
+
+
+def pack(src, out, colour=None, emission=None, glow=3.0, size=2048):
     f = open(src, "rb"); f.read(12)
     clen, _ = struct.unpack("<II", f.read(8)); j = json.loads(f.read(clen))
     blen, _ = struct.unpack("<II", f.read(8)); blob = f.read(blen)
@@ -27,14 +35,25 @@ def pack(src, out, base_path=None, size=2048):
         data = blob[bv.get("byteOffset", 0): bv.get("byteOffset", 0) + bv["byteLength"]]
         if vi in image_views:
             idx = image_views[vi]
-            swap = base_path is not None and role[idx] == "base"
-            img = Image.open(base_path if swap else io.BytesIO(data)).convert("RGB")
-            img = img.resize((size, size), Image.LANCZOS)
-            buf = io.BytesIO()
-            img.save(buf, "JPEG", quality=95 if role[idx] == "normal" else 90, subsampling=0 if role[idx] == "normal" else 2)
-            data = buf.getvalue()
+            swap = colour is not None and role[idx] == "base"
+            img = Image.open(colour if swap else io.BytesIO(data))
+            # Normal maps get gentler compression: blocking there shows as dents.
+            data = _jpeg(img, size, 95, 0) if role[idx] == "normal" else _jpeg(img, size, 90, 2)
             j["images"][idx]["mimeType"] = "image/jpeg"
         chunks.append(data)
+
+    if emission is not None:
+        j["bufferViews"].append({"buffer": 0})
+        chunks.append(_jpeg(Image.open(emission), size, 90, 2))
+        j["images"].append({"bufferView": len(j["bufferViews"]) - 1, "mimeType": "image/jpeg"})
+        j["textures"].append({"source": len(j["images"]) - 1})
+        mat["emissiveTexture"] = {"index": len(j["textures"]) - 1}
+        mat["emissiveFactor"] = [1.0, 1.0, 1.0]
+        mat.setdefault("extensions", {})["KHR_materials_emissive_strength"] = {"emissiveStrength": glow}
+        used = j.setdefault("extensionsUsed", [])
+        if "KHR_materials_emissive_strength" not in used:
+            used.append("KHR_materials_emissive_strength")
+
     out_blob = bytearray()
     for bv, data in zip(j["bufferViews"], chunks):
         while len(out_blob) % 4:
@@ -54,4 +73,11 @@ def pack(src, out, base_path=None, size=2048):
 
 
 if __name__ == "__main__":
-    pack(sys.argv[1], sys.argv[2], sys.argv[3] if len(sys.argv) > 3 else None)
+    ap = argparse.ArgumentParser()
+    ap.add_argument("src")
+    ap.add_argument("out")
+    ap.add_argument("--colour")
+    ap.add_argument("--emission")
+    ap.add_argument("--glow", type=float, default=3.0)
+    a = ap.parse_args()
+    pack(a.src, a.out, a.colour, a.emission, a.glow)

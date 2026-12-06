@@ -7,6 +7,7 @@ extends Node3D
 ##   --new        found a new station from a random seed
 ##   --low        force the low-quality look (what the browser build uses)
 ##   --shots DIR  walk a fixed tour, save screenshots to DIR, and quit
+##   --dock ID    with --shots: have a ship of this faction alongside for the pictures
 
 const SAVE_PATH := "user://station.save"
 ## Real seconds per ten-minute simulation tick: an hour passes in 24 seconds.
@@ -29,6 +30,7 @@ var hud: Hud
 
 var _avatars: Dictionary = {}   # character id -> NpcAvatar
 var _ships: Dictionary = {}     # ship id -> Node3D
+var _pads: Dictionary = {}      # ship id -> small-craft pad it sits on
 var _clock := 0.0
 var _seen_event := 0
 var _digest: Array[String] = []
@@ -83,6 +85,8 @@ func _ready() -> void:
 	hud = Hud.new()
 	add_child(hud)
 
+	if _args.has("shots") and _args.has("dock"):
+		_stage_ship(str(_args.dock))
 	_sync_people()
 	_sync_ships(true)
 	_save()
@@ -155,12 +159,26 @@ func _sync_ships(instant: bool) -> void:
 		var docked := ship.state == "docked"
 		if docked and not _ships.has(ship.id):
 			# Ships lie broadside to the concourse window, each berth further out
-			# than the last, so an arrival slides across the whole view.
-			var node := ShipBuilder.build(ship, layout.bays.scale)
-			var b: Array = layout.bays.berths[ship.bay % layout.bays.berths.size()]
-			var length: float = ship.spec.length * layout.bays.scale
+			# than the last, so an arrival slides across the whole view. Small
+			# craft take a pad close under the window instead, at full size and
+			# banked to show their backs, or they would be specks.
+			var pads: Dictionary = layout.bays.get("pads", {})
+			var small: bool = not pads.is_empty() and float(ship.spec.length) < float(pads.under)
+			var dock: Dictionary = pads if small else layout.bays
+			var node := ShipBuilder.build(ship, dock.scale)
+			var slot: int = ship.bay
+			if small:
+				# Pads fill from the nearest out, whichever bay the ship is booked into.
+				slot = 0
+				while slot in _pads.values():
+					slot += 1
+				_pads[ship.id] = slot
+			var b: Array = dock.berths[slot % dock.berths.size()]
+			var length: float = ship.spec.length * dock.scale
 			var berth := Vector3(b[0], b[1], b[2] - length * 0.5)
 			node.rotation.y = PI * 0.5
+			if small:
+				node.rotation.x = deg_to_rad(float(pads.bank))
 			add_child(node)
 			_ships[ship.id] = node
 			if instant:
@@ -171,6 +189,7 @@ func _sync_ships(instant: bool) -> void:
 		elif not docked and _ships.has(ship.id):
 			var node: Node3D = _ships[ship.id]
 			_ships.erase(ship.id)
+			_pads.erase(ship.id)
 			var tween := create_tween()
 			tween.tween_property(node, "position", node.position + Vector3(-120, 30, -700), 22.0).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 			tween.tween_callback(node.queue_free)
@@ -349,6 +368,19 @@ func _parse_args() -> Dictionary:
 			out[key] = true
 			i += 1
 	return out
+
+
+## Brings a ship of the given faction straight in, for the screenshot tour.
+func _stage_ship(faction: String) -> void:
+	if not world.data.ships.factions.any(func(f: Dictionary) -> bool: return f.id == faction):
+		push_warning("no such faction: %s" % faction)
+		return
+	while true:
+		var ship := SimShips.generate(world, world.tick)
+		if ship.faction == faction:
+			world.ships[ship.id] = ship
+			SimShips._try_dock(world, ship)
+			return
 
 
 ## Screenshot tour, for checking the look without a person at the keys.

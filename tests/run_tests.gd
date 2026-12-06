@@ -14,6 +14,7 @@ func _init() -> void:
 	_test_invariants(data)
 	_test_visits(data)
 	_test_storylets_parse(data)
+	_test_ships(data)
 	print("\n%d passed, %d failed" % [_passed, _failed])
 	quit(1 if _failed > 0 else 0)
 
@@ -122,3 +123,49 @@ func _test_storylets_parse(data: SimData) -> void:
 			bad += 1
 			print("        %s: %s" % [s.id, e.get_error_text()])
 	_check(bad == 0, "all %d storylet conditions parse" % data.storylets.size())
+
+
+func _test_ships(data: SimData) -> void:
+	print("ships")
+	var unknown: Array = []
+	for fac: Dictionary in data.ships.factions:
+		for hull: String in fac.hulls:
+			if hull not in ShipBuilder.HULLS:
+				unknown.append(hull)
+	_check(unknown.is_empty(), "every faction's hulls are ones the builder can make %s" % str(unknown))
+	for hull: String in ShipBuilder.MODELS:
+		_check(ResourceLoader.exists(ShipBuilder.MODELS[hull]), "the %s hull's finished model is in the project" % hull)
+
+	# An empty dock, one patrol cutter and one courier.
+	var w := SimWorld.create(11, data)
+	for s: SimShip in w.ships.values():
+		s.state = "departed"
+	var cutter := _ship_of(w, "compact")
+	var courier := _ship_of(w, "nightpost")
+	SimShips._try_dock(w, cutter)
+	SimShips._try_dock(w, courier)
+	_check(cutter.state == "docked" and courier.state == "holding", "a courier stands off while a patrol cutter is alongside")
+	SimShips._depart(w, cutter)
+	SimShips._try_dock(w, courier)
+	_check(courier.state == "docked", "and comes in once the cutter has gone")
+	_check(courier.visitors.size() == 1, "one pilot steps off a one-seat courier (%d)" % courier.visitors.size())
+	var second := _ship_of(w, "compact")
+	SimShips._try_dock(w, second)
+	SimShips.update(w)
+	_check(courier.state == "departed" and not w.person(courier.visitors[0]).active, "a docked courier slips away, pilot and all, when a cutter arrives")
+	var narrator := Narrator.new(w)
+	var told := 0
+	for e in w.events:
+		if e.kind in ["ship_lurking", "ship_slipped"] and narrator.line(e) != "" and not "{" in narrator.line(e):
+			told += 1
+	_check(told == 2, "and both moments can be told in words (%d of 2)" % told)
+
+
+func _ship_of(w: SimWorld, faction: String) -> SimShip:
+	for attempt in 2000:
+		var ship := SimShips.generate(w, w.tick)
+		if ship.faction == faction:
+			ship.depart = w.tick + 10 * SimTime.TICKS_PER_HOUR
+			w.ships[ship.id] = ship
+			return ship
+	return null

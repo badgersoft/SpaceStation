@@ -12,3 +12,4 @@ meshy_output/
 # The .gdignore stops the engine importing them.
 assets/ships/raw/*
 !assets/ships/raw/.gdignore
+__pycache__/

@@ -18,6 +18,8 @@ static func update(w: SimWorld) -> void:
 			"docked":
 				if w.tick >= ship.depart:
 					_depart(w, ship)
+				elif _wary(w, ship):
+					_depart(w, ship, true)
 
 
 static func docked(w: SimWorld) -> Array[SimShip]:
@@ -88,7 +90,8 @@ static func _spec(w: SimWorld, fac: Dictionary, cls: Dictionary) -> Dictionary:
 	# one fleet. Ships differ by hull type, size, fittings and wear instead.
 	var palette: Array = fac.palette.duplicate()
 	var modules: Array = []
-	for m in w.rng.shuffled(w.data.ships.modules).slice(0, w.rng.range_i(1, 3)):
+	var fittings: Array = cls.get("fittings", [1, 3])
+	for m in w.rng.shuffled(w.data.ships.modules).slice(0, w.rng.range_i(int(fittings[0]), int(fittings[1]))):
 		modules.append(m)
 	return {
 		"hull": w.rng.pick(fac.hulls),
@@ -105,7 +108,26 @@ static func _spec(w: SimWorld, fac: Dictionary, cls: Dictionary) -> Dictionary:
 
 # --- docking --------------------------------------------------------------------
 
+## True while a ship this one's faction keeps clear of is alongside.
+static func _wary(w: SimWorld, ship: SimShip) -> bool:
+	var avoids: Array = []
+	for fac: Dictionary in w.data.ships.factions:
+		if fac.id == ship.faction:
+			avoids = fac.get("avoids", [])
+	if avoids.is_empty():
+		return false
+	for other in docked(w):
+		if other.faction in avoids:
+			return true
+	return false
+
+
 static func _try_dock(w: SimWorld, ship: SimShip) -> void:
+	if _wary(w, ship):
+		if ship.state != "holding":
+			ship.state = "holding"
+			w.emit("ship_lurking", "concourse", [], {"ship": ship.id}, 0.3)
+		return
 	var used := {}
 	for other in docked(w):
 		used[other.bay] = true
@@ -153,7 +175,8 @@ static func _try_dock(w: SimWorld, ship: SimShip) -> void:
 			w.emit("arrived_resident", "concourse", [newcomer.id], {"ship": ship.id, "home": home}, 0.8)
 
 
-static func _depart(w: SimWorld, ship: SimShip) -> void:
+## `slipped` is a ship leaving ahead of time to keep out of someone's way.
+static func _depart(w: SimWorld, ship: SimShip, slipped := false) -> void:
 	ship.state = "departed"
 	for id in ship.visitors:
 		var v := w.person(id)
@@ -164,7 +187,7 @@ static func _depart(w: SimWorld, ship: SimShip) -> void:
 		if c.goal == "leave" and c.money >= FARE + 40 and c.awake() and w.rng.chance(0.2):
 			_leave(w, c, ship)
 			break
-	w.emit("ship_departed", "concourse", [], {"ship": ship.id}, 0.3)
+	w.emit("ship_slipped" if slipped else "ship_departed", "concourse", [], {"ship": ship.id}, 0.5 if slipped else 0.3)
 	ship.bay = -1
 
 
