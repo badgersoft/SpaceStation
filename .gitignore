@@ -7,6 +7,8 @@ out/
 *.tmp
 # Meshy job records: task snapshots carry signed download links
 meshy_output/
-# Raw Meshy export, 2.1 million triangles and over GitHub's 100 MB file limit.
-# The game needs a reduced copy; this one is re-downloadable from Meshy.
-assets/ships/free_tramp_freighter.glb
+# Raw Meshy exports: millions of triangles and over GitHub's 100 MB file limit.
+# The game uses the reduced copies; these are re-downloadable from Meshy.
+# The .gdignore stops the engine importing them.
+assets/ships/raw/*
+!assets/ships/raw/.gdignore
